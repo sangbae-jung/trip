@@ -675,7 +675,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 7.6판 · 2026-12-13";
+const VER="우리 여행 7.7판 · 2026-12-13";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#92400e;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -923,7 +923,7 @@ function sched(tr,di){
  its.forEach(x=>{
   if(x.st==="skip"){rows.push({x:x,skip:1});return;}
   if(day.re&&day.re.id===x.id)cur=day.re.t;
-  const lg=leg(prev,x.ll,x.mv,tr),arr=cur+lg.m;let st=arr,wait=0,late=0;
+  const lg=leg(prev,x.ll,x.mv===0&&/^tpe/.test(tr.id)?null:x.mv,tr),arr=cur+lg.m;let st=arr,wait=0,late=0;
   if(x.fix){const f=toMin(x.fix);if(arr<=f){wait=f-arr;st=f;}else late=arr-f;}
   const en=st+(x.dur||0);rows.push({x:x,lg:lg,arr:arr,st:st,en:en,wait:wait,late:late});mv+=lg.m;stay+=x.dur||0;cur=en;prev=x.ll||null;
  });
@@ -1135,7 +1135,7 @@ function importTpe(btn){
  let baseQ="",nI=0,nP=0,nE=0,nR=0;
  days.forEach((d,i)=>{const its=d.items||[];W["nx|day|"+T+"|"+i]={start:(its[0]&&its[0][0])||"09:00",title:d.tU||d.title||""};
   its.forEach((x,k)=>{const c=x[6]||{},t=toMin(x[0]),nxt=its[k+1]?toMin(its[k+1][0]):t+60,sv=P.st&&P.st[sidL+"|"+i+"|"+x[1]],st=sv&&(sv.v!==undefined?sv.v:sv);if(c.o&&!baseQ)baseQ=c.o;nI++;
-   W["nx|it|"+T+"|L"+i+"_"+k]={id:"L"+i+"_"+k,tid:T,di:i,ord:k+1,name:String(c.d||x[1]||"일정").replace(/\s*\(약[^)]*\)/,""),cat:CM[c.g]||TY[x[2]]||"기타",dur:Math.max(10,Math.min(240,nxt-t)),fix:/^\d\d:\d\d$/.test(x[0])?x[0]:"",note:[c.m,c.n].filter(Boolean).join(" · "),ll:c.ll||null,q:c.q||x[4]||"",ln:x[4]||c.q||"",mv:0,st:st==="done"||st==="skip"?st:""};});});
+   W["nx|it|"+T+"|L"+i+"_"+k]={id:"L"+i+"_"+k,tid:T,di:i,ord:k+1,name:String(c.d||x[1]||"일정").replace(/\s*\(약[^)]*\)/,""),cat:CM[c.g]||TY[x[2]]||"기타",dur:Math.max(10,Math.min(240,nxt-t)),fix:/^\d\d:\d\d$/.test(x[0])?x[0]:"",note:[c.m,c.n].filter(Boolean).join(" · "),ll:c.ll||null,q:c.q||x[4]||"",ln:x[4]||c.q||"",mv:null,st:st==="done"||st==="skip"?st:""};});});
  const tt=(document.getElementById("tmTitle")||{}).textContent||"",nm=(tt.split(" ")[0]||"해외 여행")+" "+(days.length>1?(days.length-1)+"박 "+days.length+"일":"당일");
  const fx=P.fx&&(P.fx.v!==undefined?P.fx.v:P.fx);
  W["nx|trip|"+T]={id:T,name:nm,kind:"abr",mode:"transit",d0:d0,n:days.length,start:"09:00",nav:"both",cur:"TWD",fx:+fx||40.5,lang:"zh-TW",base:{label:"숙소",name:baseQ,ll:null}};
@@ -1354,9 +1354,11 @@ function plFind(){
 function openStart(){const tr=trip(tid),d=dayOf(tr,di);SH={t:"start"};
  openSheet(`<label class="f"><span>${esc(tr.base&&tr.base.label||"집")} 출발 시각</span><input id="stT" type="time" step="300" value="${esc(d.start||"10:00")}"></label><div class="row wr" style="margin-bottom:14px">${[-30,-15,15,30].map(v=>`<button class="btn" data-a="stSh" data-v="${v}">${v>0?"＋":"−"}${Math.abs(v)}분</button>`).join("")}</div><div class="meta" style="margin-bottom:14px">시각 고정 일정을 뺀 모든 일정이 함께 이동</div><button class="btn p w" data-a="close">확인</button>`,"출발 시각");}
 function openLeg(id){const tr=trip(tid),S=sched(tr,di),back=id==="__back",r=back?null:S.rows.find(q=>q.x.id===id),lg=back?S.back:r&&r.lg;if(!lg)return;SH={t:"leg",id:id};
- const name=back?(tr.base.name||tr.base.label||"집"):r.x.name,ll=back?tr.base.ll:r.x.ll,cur=back?S.day.backMv:r.x.mv;
- openSheet(`<div class="meta" style="margin-bottom:12px">${lg.unk?"위치 미지정 → 15분 가정":(lg.mode||"이동")+" "+dur(lg.auto!=null?lg.auto:lg.m)+(lg.km?" · "+lg.km.toFixed(1)+"km":"")+(lg.est?" · 직선거리 기반 추정":lg.mode==="차"?" · 도로 경로 기준 예상(정체 미반영)":"")}</div>
- <div class="row wr" style="margin-bottom:16px">${back?navBtns(tr,name,ll,"",false,true):nv(tr,r.x,false,true)}</div>
+ const name=back?(tr.base.name||tr.base.label||"집"):r.x.name,ll=back?tr.base.ll:r.x.ll,cur0=back?S.day.backMv:r.x.mv,cur=cur0===0&&/^tpe/.test(tr.id)?null:cur0,RW=S.rows.filter(q=>!q.skip),ix=back?RW.length:RW.findIndex(q=>q.x.id===id);let from=null,fn="";for(let i=ix-1;i>=0;i--){if(RW[i].x.ll){from=RW[i].x.ll;fn=RW[i].x.name;break;}}if(!from&&tr.base&&tr.base.ll){from=tr.base.ll;fn=tr.base.label||"출발 장소";}
+ const tm=tr.mode==="transit"?"transit":"driving",gseg=from&&ll?"https:/"+"/www.google.com/maps/dir/?api=1&origin="+from[0]+","+from[1]+"&destination="+ll[0]+","+ll[1]+"&travelmode="+tm:"";
+ openSheet(`<div class="meta" style="margin-bottom:12px">${lg.unk?"위치 미지정 → 15분 가정":(lg.mode||"이동")+" "+dur(lg.auto!=null?lg.auto:lg.m)+(lg.km?" · "+lg.km.toFixed(1)+"km":"")+(lg.est?" · 직선거리 기반 추정":lg.mode==="차"?" · 도로 경로 기준 예상(정체 미반영)":lg.sum?" · "+esc(lg.sum)+" · 구글 대중교통 기준":"")}</div>
+ ${gseg?`<a class="btn t w" href="${esc(gseg)}" target="_blank" rel="noopener" style="margin-bottom:6px">이 구간 경로 보기 · ${esc(fn)} → ${esc(name)}</a><div class="meta" style="margin-bottom:14px">구글 지도에서 앞 장소 → 이 장소 ${tm==="transit"?"대중교통":"자동차"} 경로 표시</div>`:""}
+ <div class="sec">지금 있는 곳에서 길찾기</div><div class="row wr" style="margin-bottom:16px">${back?navBtns(tr,name,ll,"",false,true):nv(tr,r.x,false,true)}</div>
  <label class="f"><span>이동 시간 직접 입력(분) · 길찾기 앱의 실제 소요 시간 반영용 · 비우면 자동</span><input id="lgM" type="number" inputmode="numeric" value="${cur==null?"":cur}" placeholder="${lg.auto!=null?lg.auto:lg.m}"></label>
  <button class="btn p w" data-a="lgSave">저장</button>`,name+"까지 이동");}
 function openNewTrip(){SH={t:"new"};const t=ymd(new Date());
