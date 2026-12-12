@@ -675,7 +675,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 3.1판 · 2026-12-12";
+const VER="우리 여행 4판 · 2026-12-12";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#b45309;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -1025,14 +1025,20 @@ function planV(tr){
  const sg=`<div class="seg">${[["list","일정"],["map","지도"],["mv","이동"]].concat(tr.n>1?[["all","전체"]]:[]).filter(o=>!(w&&o[0]==="map")).map(o=>`<button data-a="seg" data-v="${o[0]}" aria-pressed="${seg===o[0]}">${o[1]}</button>`).join("")}</div>`;
  const days=tr.n>1?`<div class="chips">${Array.from({length:tr.n},(x,i)=>`<button class="chip" data-a="day" data-i="${i}" aria-pressed="${i===di}">${i+1}일차 ${dLab(dAdd(tr.d0,i))}${i===ti?" · 오늘":""}</button>`).join("")}</div>`:"";
  if(seg==="all")return sg+Array.from({length:tr.n},(q,i)=>{const D=sched(tr,i),A=D.rows.filter(r=>!r.skip);return `<div class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">${i+1}일차 <span class="meta">${dLab(dAdd(tr.d0,i))}${i===ti?" · 오늘":""}</span></h2><button class="btn s o" data-a="dayOpen" data-i="${i}">이 날 열기</button></div><div class="meta" style="margin-bottom:6px">${hm(D.start)} 출발 → ${hm(D.home)} 도착 · ${A.length}곳 · 이동 ${dur(D.mv)}</div>${A.length?A.map(r=>`<button class="ex" data-a="itemDay" data-id="${esc(r.x.id)}" data-i="${i}" style="width:100%;text-align:left"><b style="color:var(--ac);width:48px;flex:none">${hm(r.st)}</b><span class="dot" style="background:${CATS[r.x.cat]||CATS.기타};flex:none">${esc((r.x.cat||"기")[0])}</span><span class="grow">${esc(r.x.name)}</span></button>`).join(""):`<div class="empty">일정 없음</div>`}</div>`;}).join("")+`<div class="meta" style="padding:0 4px">일정을 누르면 상세 → 「날짜」에서 다른 날로 이동</div>`;
- if(seg==="map")return sg+days+`<div class="mapslot"></div>`;
+ if(seg==="map")return sg+days+naverDay(tr,S)+`<div class="mapslot"></div>`;
  if(seg==="mv"){let prev=(tr.base||{}).label||"집";const L=S.rows.filter(r=>!r.skip).map(r=>{const h=`<div class="lgc"><div class="meta">${esc(prev)} →</div><b>${esc(r.x.name)}</b> <span class="tag a">${hm(r.arr-r.lg.m)} 출발 · ${hm(r.arr)} 도착</span><div class="meta" style="margin:2px 0 8px">${esc(legTxt(r.lg)||"같은 곳")}</div><div class="row wr">${nv(tr,r.x,true)}<button class="btn s" data-a="leg" data-id="${esc(r.x.id)}">시간 직접 입력</button></div></div>`;prev=r.x.name;return h;}).join("");
-  return sg+days+`<div class="card"><h2>이동 구간 · 합계 ${dur(S.mv)}</h2>${L}<div class="lgc"><div class="meta">${esc(prev)} →</div><b>${esc((tr.base||{}).label||"집")}</b> <span class="tag a">${hm(S.last)} 출발 · ${hm(S.home)} 도착</span><div class="meta" style="margin:2px 0 8px">${esc(legTxt(S.back)||"")}</div><div class="row wr">${navBtns(tr,(tr.base||{}).name||(tr.base||{}).label||"집",(tr.base||{}).ll,"",true)}<button class="btn s" data-a="leg" data-id="__back">시간 직접 입력</button></div></div></div><div class="meta" style="padding:0 4px">차 이동 시간 = 도로 경로 기준 예상(정체 미반영) · 길찾기 앱의 실제 시간은 「시간 직접 입력」으로 반영</div>`;}
+  return sg+days+naverDay(tr,S)+`<div class="card"><h2>이동 구간 · 합계 ${dur(S.mv)}</h2>${L}<div class="lgc"><div class="meta">${esc(prev)} →</div><b>${esc((tr.base||{}).label||"집")}</b> <span class="tag a">${hm(S.last)} 출발 · ${hm(S.home)} 도착</span><div class="meta" style="margin:2px 0 8px">${esc(legTxt(S.back)||"")}</div><div class="row wr">${navBtns(tr,(tr.base||{}).name||(tr.base||{}).label||"집",(tr.base||{}).ll,"",true)}<button class="btn s" data-a="leg" data-id="__back">시간 직접 입력</button></div></div></div><div class="meta" style="padding:0 4px">차 이동 시간 = 도로 경로 기준 예상(정체 미반영) · 길찾기 앱의 실제 시간은 「시간 직접 입력」으로 반영</div>`;}
  const W=warns(tr,S);
  return `${sg}${days}${hero(tr,S)}
  <div class="card chk${W.length?" bad":""}">${W.length?`<b>일정 점검 ${W.length}건</b>${W.join("")}`:`<b>${ic("check",18)}일정 점검 통과</b><span class="meta">고정 시각 · 귀가 시각 · 위치</span>`}</div>
  <div class="sum"><span class="tag">일정 ${S.rows.filter(r=>!r.skip).length}곳</span><span class="tag">머무는 시간 ${dur(S.stay)}</span><span class="tag">이동 ${dur(S.mv)}</span><span class="tag${S.home>=22*60?" w":" a"}">${esc((tr.base||{}).label||"집")} 도착 ${hm(S.home)}</span>${(ss=>ss?`<span class="tag">일몰 ${hm(ss)}</span>`:"")(sunset(dayLL(tr,S),ymd(dAdd(tr.d0,di))))}${S.day.re?`<button class="tag w" data-a="reOff" style="min-height:40px">${hm(S.day.re.t)} 기준 다시 계산됨 · 해제</button>`:""}</div>
  <div class="card">${timeline(tr,S,ti,true)}<div class="row wr" style="margin-top:12px"><button class="btn p grow" data-a="add">${ic("plus",18)}일정 추가</button><button class="btn o" data-a="opt">${ic("sort",18)}가까운 순서로</button></div><div class="meta" style="margin-top:8px">왼쪽 점 6개를 끌면 순서 변경 → 시각 자동 계산</div></div>`;
+}
+function naverDay(tr,S){
+ const L=S.rows.filter(r=>!r.skip&&r.x.ll&&r.x.st!=="done");if(!L.length||tr.kind==="abr")return "";const d=L[L.length-1],w=L.slice(0,-1).slice(0,5),nm=r=>{const p=r.x.pid?val("nx|pl|"+tr.id+"|"+r.x.pid):null;return enc(p&&!p.del?p.name:r.x.name);};
+ const q=`route/${tr.mode==="transit"?"public":"car"}?dlat=${d.x.ll[0]}&dlng=${d.x.ll[1]}&dname=${nm(d)}`+w.map((r,i)=>`&v${i+1}lat=${r.x.ll[0]}&v${i+1}lng=${r.x.ll[1]}&v${i+1}name=${nm(r)}`).join("")+"&appname=couple.trip";
+ const href=AND?`intent://${q}#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;end`:"nmap://"+q;
+ return `<a class="btn t w" href="${esc(href)}" data-nav="${esc(d.x.name)}" target="_blank" rel="noopener" style="margin-bottom:6px">${ic("map",18)}네이버 지도로 남은 경로 보기</a><div class="meta" style="margin:0 4px 12px">현재 위치 → 남은 일정 ${L.length}곳${L.length>6?" 중 앞 5곳 경유 + 마지막 도착":""} · 완료한 일정 제외 · 익숙한 지도·실시간 정체 반영</div>`;
 }
 function refLL(tr){
  if(ref==="gps"&&gps)return [gps,"휴대폰 위치"];const b=tr.base||{};if(ref==="base")return [b.ll||null,b.label||"집"];
@@ -1043,13 +1049,15 @@ function refLL(tr){
 }
 function placesV(tr){
  const P=places(tr.id),used={};items(tr.id).forEach(x=>{if(x.pid)used[x.pid]=1;});const R0=refLL(tr),rl=R0[0];
+ const RVI={};revs(tr.id).forEach(r=>{if(r.img&&r.place&&!RVI[r.place])RVI[r.place]=r.img;});
  const cats=["♥ 우리 리스트","전체"].concat(Object.keys(CATS).filter(c=>P.some(p=>p.cat===c)));
  const L=P.filter(p=>pf==="전체"||(pf==="♥ 우리 리스트"?p.fav:p.cat===pf)).map(p=>({p:p,d:rl&&p.ll?hav(rl,p.ll)*1.3:null})).sort((a,b)=>(a.d==null?1e9:a.d)-(b.d==null?1e9:b.d));
  return `<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">주변 장소</h2><button class="btn s p" data-a="newPlace">${ic("plus",16)}장소 추가</button></div>
  <div class="row"><select id="refSel" class="inp grow" style="min-width:0"><option value="auto"${ref==="auto"?" selected":""}>지금 일정 장소(자동)</option><option value="base"${ref==="base"?" selected":""}>${esc((tr.base||{}).label||"집")}</option>${gps?`<option value="gps"${ref==="gps"?" selected":""}>휴대폰 위치</option>`:""}</select><button class="btn s t" data-a="gps">${ic("pin",16)}휴대폰 위치</button></div><div class="meta" style="margin-top:6px">현재 기준 = ${esc(R0[1])}${rl?"":" (위치 미지정 → 거리 표시 불가)"}</div></div>
+ <div class="card"><h2>새 장소 찾기</h2><div class="meta" style="margin-bottom:10px">① 네이버 지도에서 주변 검색 → ② 마음에 드는 곳의 상호를 「장소 추가」에 입력하거나 「공유」 글 붙여넣기 → 위치 자동 입력</div><div class="row wr">${["카페","맛집","가볼만한곳","주차장"].map(k=>`<a class="btn s o" href="${esc(NAV.nsearch(k))}" data-nav="${k}" target="_blank" rel="noopener">주변 ${k}</a>`).join("")}</div></div>
  <div class="chips">${cats.map(c=>`<button class="chip" data-a="pf" data-c="${esc(c)}" aria-pressed="${c===pf}">${esc(c)}</button>`).join("")}</div>
  <div class="meta" style="margin:0 4px 8px">가까운 순 ${L.length}/${P.length}곳</div>
- <div class="card">${L.length?L.map(o=>{const p=o.p;return `<div class="nr"><span class="th" style="background:${CATS[p.cat]||CATS.기타}">${esc((p.cat||"기")[0])}</span><div style="min-width:0"><div class="pn">${p.fav?'<span style="color:#e03131">♥</span> ':""}${esc(p.name)}</div><div class="meta">${esc(p.cat||"기타")}${p.z?" · "+esc(p.z):""}${used[p.id]?' · <b style="color:var(--ac)">일정에 있음</b>':""}</div>${p.hours?`<div class="meta">${esc(p.hours)}</div>`:""}${p.note?`<div class="meta">${esc(p.note)}</div>`:""}</div><div class="ds">${o.d==null?"":o.d<1?Math.round(o.d*100)*10+"m":o.d.toFixed(1)+"km"}<small>${o.d==null?"":o.d<0.5?"도보 "+Math.ceil(o.d/4.5*60)+"분":"차 약 "+(Math.round(o.d/(o.d>15?55:28)*60)+4)+"분"}</small></div>
+ <div class="card">${L.length?L.map(o=>{const p=o.p;const ph=RVI[p.name];return `<div class="nr">${ph?`<img class="th" data-ph="${esc(ph)}" alt="" style="object-fit:cover;background:var(--seg)">`:`<span class="th" style="background:${CATS[p.cat]||CATS.기타}">${esc((p.cat||"기")[0])}</span>`}<div style="min-width:0"><div class="pn">${p.fav?'<span style="color:#e03131">♥</span> ':""}${esc(p.name)}</div><div class="meta">${esc(p.cat||"기타")}${p.z?" · "+esc(p.z):""}${used[p.id]?' · <b style="color:var(--ac)">일정에 있음</b>':""}</div>${p.hours?`<div class="meta">${esc(p.hours)}</div>`:""}${p.note?`<div class="meta">${esc(p.note)}</div>`:""}</div><div class="ds">${o.d==null?"":o.d<1?Math.round(o.d*100)*10+"m":o.d.toFixed(1)+"km"}<small>${o.d==null?"":o.d<0.5?"도보 "+Math.ceil(o.d/4.5*60)+"분":"차 약 "+(Math.round(o.d/(o.d>15?55:28)*60)+4)+"분"}</small></div>
  <div class="bt"><button class="btn s t" data-a="plNav" data-id="${esc(p.id)}">길찾기</button><a class="btn s o" href="${esc(NAV.nsearch(p.q||p.name))}" target="_blank" rel="noopener">장소 정보</a><button class="btn s o" data-a="fav" data-id="${esc(p.id)}">${p.fav?"♥ 해제":"♡ 찜"}</button><button class="btn s o" data-a="editPlace" data-id="${esc(p.id)}">수정</button>${used[p.id]?"":`<button class="btn s p" data-a="addPl" data-id="${esc(p.id)}">${ic("plus",16)}일정</button>`}</div></div>`;}).join(""):`<div class="empty">해당 장소 없음</div>`}</div>`;
 }
 const revs=t=>keys("nx|rev|"+t+"|").map(val).filter(v=>v&&!v.del).sort((a,b)=>b.at-a.at);
@@ -1187,7 +1195,7 @@ function openPlace(pid,mode){
  SH={t:"place",id:pid,mode:mode||"",ll:p.ll||null};
  const full=!mode;
  openSheet(`${full?`<label class="f"><span>이름</span><input id="plN" value="${esc(p.name||"")}" placeholder="예: 물왕호수 카페"></label><div class="g2"><label class="f"><span>분류</span><select id="plC">${Object.keys(CATS).map(c=>`<option${c===p.cat?" selected":""}>${c}</option>`).join("")}</select></label><label class="f"><span>영업 시간(선택)</span><input id="plH" value="${esc(p.hours||"")}" placeholder="예: 11~21시"></label></div><label class="f"><span>메모(선택)</span><input id="plM" value="${esc(p.note||"")}"></label>`:""}
- <div class="f"><span>위치 찾기 · 이름·주소 검색 또는 지도 앱 「공유」 글 붙여넣기</span><div class="row"><input id="plQ" value="${esc(mode?p.name||"":"")}" placeholder="예: 시흥 물왕동 102" style="flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px"><button class="btn" data-a="plFind">찾기</button></div></div>
+ <div class="f"><span>위치 찾기 · 상호(+지역)·주소 입력 또는 네이버 지도·카카오맵·구글 지도의 「공유」 글 붙여넣기</span><div class="row"><input id="plQ" value="${esc(mode?p.name||"":"")}" placeholder="예: 명산장어나라 시흥" style="flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px"><button class="btn" data-a="plFind">찾기</button></div></div>
  <div id="plR"></div><div class="meta" id="plS" style="margin-bottom:8px">${p.ll?"위치 지정됨 · 지도를 눌러 미세 조정":"검색 결과 선택 또는 지도를 눌러 위치 지정"}</div>
  <div id="plMap" style="height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px;position:relative;z-index:0"></div>
  <div class="g2">${full&&pid?`<button class="btn d" data-a="plDel">삭제</button>`:`<button class="btn" data-a="close">취소</button>`}<button class="btn p" data-a="plSave">저장</button></div>`,mode==="base"?"출발·도착 장소 위치":mode==="item"?"일정 위치 지정":pid?"장소 수정":"내 장소 추가");
@@ -1195,13 +1203,16 @@ function openPlace(pid,mode){
 }
 function llFromText(t){t=String(t||"");let m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|ll|c|center)=(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/(?:^|[^\d.])(3[3-9]\.\d{3,})\s*,\s*(12[4-9]\.\d{3,}|13[01]\.\d{3,})/);if(m)return [+m[1],+m[2]];m=t.match(/lng=(-?\d+\.\d+)&lat=(-?\d+\.\d+)/);return m?[+m[2],+m[1]]:null;}
 function plFind(){
- const q=(R.getElementById("plQ").value||"").trim(),out=R.getElementById("plR");if(!q)return;const ll=llFromText(q);
+ const raw=(R.getElementById("plQ").value||"").trim(),out=R.getElementById("plR");if(!raw)return;const ll=llFromText(raw);
  if(ll){if(pk){pk._setP(ll);pk.setView(ll,15);}out.innerHTML="";return;}
- out.innerHTML='<div class="meta" style="margin-bottom:8px">찾는 중…</div>';const tr=trip(tid);
- fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ko"+(tr&&tr.kind==="abr"?"":"&countrycodes=kr")+"&q="+enc(q)).then(r=>r.json()).then(j=>{
-  if(!j.length){out.innerHTML='<div class="warnb">검색 결과 없음 → 주소(동·번지)로 다시 찾기, 지도 앱 공유 글 붙여넣기, 또는 아래 지도를 직접 눌러 지정</div>';return;}
-  out.innerHTML='<div class="sres">'+j.map(r=>`<button data-a="plPick" data-ll="${r.lat},${r.lon}">${esc(r.display_name)}</button>`).join("")+"</div>";
- }).catch(()=>{out.innerHTML='<div class="warnb">검색 연결 실패 → 아래 지도를 직접 눌러 지정</div>';});
+ const clean=raw.replace(/https?:\S+/g," ").replace(/\[[^\]]*\]/g," ").replace(/\s+/g," ").trim(),am=clean.match(/(?:(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|충청|전라|경상)\S*\s+)?\S+(?:시|군|구)\s+(?:\S+(?:구|읍|면)\s+)?\S+(?:로|길)\s*\d+(?:-\d+)?(?:번길\s*\d+(?:-\d+)?)?|(?:(?:서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주|충청|전라|경상)\S*\s+)?\S+(?:시|군|구)\s+\S+(?:동|읍|면|리)\s+\d+(?:-\d+)?/),addr=am?am[0]:"",nmv=addr?clean.replace(addr,"").trim():"";
+ const nEl=R.getElementById("plN");if(nEl&&!nEl.value.trim()&&nmv)nEl.value=nmv.slice(0,40);
+ const q=addr||clean,tr=trip(tid),S=tr?sched(tr,di):null,c=SH.ll||(S&&dayLL(tr,S))||null;
+ out.innerHTML='<div class="meta" style="margin-bottom:8px">찾는 중…</div>';
+ const show=L=>{if(L.length===1&&pk){pk._setP(L[0].ll);pk.setView(L[0].ll,16);}out.innerHTML='<div class="sres">'+L.map(r=>`<button data-a="plPick" data-ll="${r.ll[0]},${r.ll[1]}">${esc(r.t)}</button>`).join("")+"</div>";};
+ const none=()=>{out.innerHTML='<div class="warnb" style="margin-bottom:10px">검색 결과 없음 → 상호 + 지역(예: 명산장어나라 시흥) 또는 주소로 다시 찾기, 지도 앱 공유 글 붙여넣기, 아래 지도 직접 누르기</div>';};
+ const nom=()=>fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ko"+(tr&&tr.kind==="abr"?"":"&countrycodes=kr")+"&q="+enc(q)).then(r=>r.json()).then(j=>{if(!j.length)return none();show(j.map(r=>({t:r.display_name,ll:[+r.lat,+r.lon]})));}).catch(()=>{out.innerHTML='<div class="warnb" style="margin-bottom:10px">검색 연결 실패 → 아래 지도를 직접 눌러 지정</div>';});
+ if(G)G.ready().then(()=>G.run("geocode",q,c?c[0]:0,c?c[1]:0)).then(r=>{if(r&&r.length)show(r.map(x=>({t:x.name.replace(/^대한민국\s*/,""),ll:x.ll})));else nom();},nom);else nom();
 }
 function openStart(){const tr=trip(tid),d=dayOf(tr,di);SH={t:"start"};
  openSheet(`<label class="f"><span>${esc(tr.base&&tr.base.label||"집")} 출발 시각</span><input id="stT" type="time" step="300" value="${esc(d.start||"10:00")}"></label><div class="row wr" style="margin-bottom:14px">${[-30,-15,15,30].map(v=>`<button class="btn" data-a="stSh" data-v="${v}">${v>0?"＋":"−"}${Math.abs(v)}분</button>`).join("")}</div><div class="meta" style="margin-bottom:14px">시각 고정 일정을 뺀 모든 일정이 함께 이동</div><button class="btn p w" data-a="close">확인</button>`,"출발 시각");}
