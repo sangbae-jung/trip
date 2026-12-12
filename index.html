@@ -675,7 +675,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 7.2판 · 2026-12-12";
+const VER="우리 여행 7.3판 · 2026-12-13";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#b45309;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -1285,9 +1285,35 @@ function openPlace(pid,mode){
  openSheet(`${full?`<label class="f"><span>이름</span><input id="plN" value="${esc(p.name||"")}" placeholder="예: 물왕호수 카페"></label><div class="g2"><label class="f"><span>분류</span><select id="plC">${Object.keys(CATS).map(c=>`<option${c===p.cat?" selected":""}>${c}</option>`).join("")}</select></label><label class="f"><span>영업 시간(선택)</span><input id="plH" value="${esc(p.hours||"")}" placeholder="예: 11~21시"></label></div><label class="f"><span>메모(선택)</span><input id="plM" value="${esc(p.note||"")}"></label>`:""}
  <div class="f"><span>위치 찾기 · 상호(+지역)·주소 입력 또는 네이버 지도·카카오맵·구글 지도의 「공유」 글 붙여넣기</span><div class="row"><input id="plQ" value="${esc(mode?p.name||"":"")}" placeholder="예: 명산장어나라 시흥" style="flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:calc(16px*var(--fz,1))"><button class="btn" data-a="plFind">찾기</button></div></div>
  <div id="plR"></div><div class="meta" id="plS" style="margin-bottom:8px">${p.ll?"위치 지정됨 · 지도를 눌러 미세 조정":"검색 결과 선택 또는 지도를 눌러 위치 지정"}</div>
- <div id="plMap" style="height:230px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-bottom:14px;position:relative;z-index:0"></div>
+ <div id="plMap" style="height:250px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-bottom:4px;position:relative;z-index:0"></div><button class="hlink" id="pkT" data-a="pkMode" style="width:100%;padding-top:6px;margin-bottom:10px"></button>
  <div class="g2">${full&&pid?`<button class="btn d" data-a="plDel">삭제</button>`:`<button class="btn" data-a="close">취소</button>`}<button class="btn p" data-a="plSave">저장</button></div>`,mode==="base"?"출발·도착 장소 위치":mode==="item"?"일정 위치 지정":pid?"장소 수정":"내 장소 추가");
- if(lfReady()){const el=R.getElementById("plMap"),c=p.ll||(tr.base&&tr.base.ll)||[37.38,126.8];pk=L.map(el,{attributionControl:false}).setView(c,p.ll?15:11);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(pk);let mk=null;const setP=ll=>{SH.ll=[+ll[0].toFixed(6),+ll[1].toFixed(6)];if(mk)mk.remove();mk=L.marker(SH.ll,{icon:L.divIcon({className:"",html:'<div class="pin"><span>✓</span></div>',iconSize:[28,28],iconAnchor:[4,28]})}).addTo(pk);const s=R.getElementById("plS");if(s)s.textContent="위치 지정됨 · 지도를 눌러 미세 조정";};pk._setP=setP;if(p.ll)setP(p.ll);pk.on("click",e=>setP([e.latlng.lat,e.latlng.lng]));setTimeout(()=>pk.invalidateSize(),260);}
+ mountPick();
+}
+function mountPick(){
+ const tr=trip(tid),el=R.getElementById("plMap");if(!el||!SH)return;const ll0=SH.ll,c=ll0||(tr.base&&tr.base.ll)||[37.38,126.8],gmode=!!G&&LS.get("pkm","g")==="g";
+ const tg=R.getElementById("pkT");if(tg){tg.textContent=gmode?"다른 지도(움직이는 지도)로 보기 ›":"구글 지도로 보기 ›";tg.style.display=G?"":"none";}
+ if(gmode){gPick(el,c,ll0?16:12);return;}
+if(lfReady()){pk=L.map(el,{attributionControl:false}).setView(c,ll0?15:11);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(pk);let mk=null;const setP=ll=>{SH.ll=[+ll[0].toFixed(6),+ll[1].toFixed(6)];if(mk)mk.remove();mk=L.marker(SH.ll,{icon:L.divIcon({className:"",html:'<div class="pin"><span>✓</span></div>',iconSize:[28,28],iconAnchor:[4,28]})}).addTo(pk);const s=R.getElementById("plS");if(s)s.textContent="위치 지정됨 · 지도를 눌러 미세 조정";};pk._setP=setP;if(ll0)setP(ll0);pk.on("click",e=>setP([e.latlng.lat,e.latlng.lng]));setTimeout(()=>pk.invalidateSize(),260);}
+}
+function gPick(el,c0,z0){
+ let c=[+c0[0],+c0[1]],z=z0,tok=0,w=0,h=0;const P=256,cache={};
+ const wx=(lng,zz)=>(lng+180)/360*P*Math.pow(2,zz),wy=(lat,zz)=>{const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*P*Math.pow(2,zz);};
+ const un=(x,y,zz)=>{const n=P*Math.pow(2,zz),lng=x/n*360-180,t=Math.PI*(1-2*y/n);return [Math.atan(Math.sinh(t))*180/Math.PI,lng];};
+ el.style.touchAction="none";el.innerHTML='<img class="gpi" alt="구글 지도" draggable="false" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none"><div class="gpp" style="position:absolute;display:none;transform:translate(-4px,-28px);pointer-events:none"><div class="pin"><span>✓</span></div></div><div class="gpl meta" style="position:absolute;left:8px;top:8px;background:var(--card);border-radius:8px;padding:3px 8px;box-shadow:var(--sh)">구글 지도 불러오는 중…</div><div style="position:absolute;right:8px;bottom:8px;display:flex;gap:6px"><button type="button" class="btn s gpz" data-z="-1" aria-label="축소" style="min-width:44px;min-height:44px">－</button><button type="button" class="btn s gpz" data-z="1" aria-label="확대" style="min-width:44px;min-height:44px">＋</button></div>';
+ const img=el.querySelector(".gpi"),pin=el.querySelector(".gpp"),lab=el.querySelector(".gpl");
+ const pinPos=(dx,dy)=>{if(!SH||!SH.ll){pin.style.display="none";return;}const x=w/2+wx(SH.ll[1],z)-wx(c[1],z)+(dx||0),y=h/2+wy(SH.ll[0],z)-wy(c[0],z)+(dy||0);pin.style.display=x<-10||y<-10||x>w+10||y>h+40?"none":"block";pin.style.left=x+"px";pin.style.top=y+"px";};
+ const load=()=>{w=Math.max(200,Math.min(640,Math.round(el.clientWidth||320)));h=Math.max(160,Math.min(640,Math.round(el.clientHeight||230)));c=[+c[0].toFixed(5),+c[1].toFixed(5)];const k=JSON.stringify({pts:[],w:w,h:h,zoom:z,center:c}),t=++tok;img.style.transform="";pinPos();
+  if(cache[k]){img.src=cache[k];lab.style.display="none";return;}lab.textContent="구글 지도 불러오는 중…";lab.style.display="";
+  G.ready().then(()=>G.run("staticMap",k)).then(u=>{if(t!==tok)return;if(typeof u==="string"&&u.indexOf("data:image")===0){cache[k]=u;img.src=u;lab.style.display="none";}else lab.textContent="지도를 불러오지 못함 · 아래에서 다른 지도로 보기";},()=>{if(t===tok)lab.textContent="지도를 불러오지 못함 · 아래에서 다른 지도로 보기";});};
+ const setP=ll=>{SH.ll=[+(+ll[0]).toFixed(6),+(+ll[1]).toFixed(6)];pinPos();const s=R.getElementById("plS");if(s)s.textContent="위치 지정됨 · 지도를 눌러 미세 조정 · 끌어서 이동";};
+ let d=null;
+ el.addEventListener("pointerdown",e=>{if(e.target.closest(".gpz"))return;d={x:e.clientX,y:e.clientY,dx:0,dy:0};try{el.setPointerCapture(e.pointerId);}catch(q){}});
+ el.addEventListener("pointermove",e=>{if(!d)return;d.dx=e.clientX-d.x;d.dy=e.clientY-d.y;if(Math.abs(d.dx)+Math.abs(d.dy)>8){img.style.transform="translate("+d.dx+"px,"+d.dy+"px)";pinPos(d.dx,d.dy);}});
+ const up=e=>{if(!d)return;const q=d;d=null;const r=el.getBoundingClientRect();if(Math.abs(q.dx)+Math.abs(q.dy)<=8){setP(un(wx(c[1],z)+(e.clientX-r.left-w/2),wy(c[0],z)+(e.clientY-r.top-h/2),z));}else{c=un(wx(c[1],z)-q.dx,wy(c[0],z)-q.dy,z);load();}};
+ el.addEventListener("pointerup",up);el.addEventListener("pointercancel",()=>{d=null;img.style.transform="";pinPos();});
+ el.querySelectorAll(".gpz").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();z=Math.max(3,Math.min(20,z+(+b.dataset.z)));load();}));
+ pk={_setP:setP,setView:(ll,zz)=>{c=[+ll[0],+ll[1]];z=zz||z;load();},remove:()=>{tok++;el.innerHTML="";el.style.touchAction="";},_st:()=>({c:c,z:z,w:w,h:h})};
+ if(SH.ll)pinPos();setTimeout(load,240);
 }
 function llFromText(t){t=String(t||"");let m=t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|ll|c|center)=(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/(?:^|[^\d.])(3[3-9]\.\d{3,})\s*,\s*(12[4-9]\.\d{3,}|13[01]\.\d{3,})/);if(m)return [+m[1],+m[2]];m=t.match(/lng=(-?\d+\.\d+)&lat=(-?\d+\.\d+)/);return m?[+m[2],+m[1]]:null;}
 function plFind(){
@@ -1381,6 +1407,7 @@ const ACT={
  newPlace(){openPlace("");},
  editPlace(t){openPlace(t.dataset.id);},
  plFind(){plFind();},
+ pkMode(){LS.set("pkm",LS.get("pkm","g")==="g"?"l":"g");if(pk){pk.remove();pk=null;}const el=R.getElementById("plMap");if(el)el.innerHTML="";mountPick();},
  plPick(t){const ll=t.dataset.ll.split(",").map(Number);if(pk){pk._setP(ll);pk.setView(ll,15);}R.getElementById("plR").innerHTML="";},
  plSave(){
   const tr=trip(tid),ll=SH.ll;
