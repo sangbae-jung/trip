@@ -4,7 +4,7 @@
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 7.5판 · 2026-12-13";
+const VER="우리 여행 7.6판 · 2026-12-13";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#92400e;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -807,7 +807,7 @@ const ACT={
  <details class="fold more"><summary>표지 그림 문장<span class="sm">화풍 · 차량 묘사(영어)</span></summary><div class="fb"><label class="f"><span>화풍</span><textarea id="cfT1" style="min-height:90px">${esc(c.pst||PST0)}</textarea></label><label class="f"><span>차량 묘사</span><textarea id="cfT2" style="min-height:90px">${esc(c.pcar||PCAR0)}</textarea></label></div></details>
  <details class="fold more"><summary>분류 이름 바꾸기<span class="sm">넣어 둔 일정·장소도 함께 변경</span></summary><div class="fb"><div class="g2"><label class="f"><span>바꿀 분류</span><select id="cfR1">${Object.keys(CATS).filter(k=>k!=="기타").map(k=>`<option>${esc(k)}</option>`).join("")}</select></label><label class="f"><span>새 이름(8자 이내)</span><input id="cfR2"></label></div><button class="btn o w" data-a="cfRen">이름 바꾸기</button></div></details>
  <div class="sec" style="margin-top:14px">자료 보관</div><div class="g2"><button class="btn o" data-a="dbOut">전체 자료 파일로 저장</button><label class="btn o" style="cursor:pointer">파일에서 복원<input id="dbIn" type="file" accept="application/json,.json" style="display:none"></label></div><div class="meta" style="margin:6px 0 4px">여행·일정·장소·기록·설정을 파일 하나로 저장 · 복원 = 파일에 든 항목만 덮어씀(그림 파일은 드라이브에 그대로)</div>
- <button class="btn w" data-a="cfReset" style="margin-top:12px">설정을 처음 값으로 되돌리기</button><div class="meta" style="margin-top:8px">분류 이름 바꾸기 = 미지원(이미 넣은 일정의 분류가 어긋남) · 준비물 기본 목록은 새로 만드는 여행부터 적용</div>`,"설정");},
+ <button class="btn w" data-a="cfReset" style="margin-top:12px">설정을 처음 값으로 되돌리기</button><div class="meta" style="margin-top:8px">준비물 기본 목록은 새로 만드는 여행부터 적용 · 「기타」 분류는 이름 고정</div>`,"설정");},
  cfAdd(){const n=(R.getElementById("cfN").value||"").trim().slice(0,8);if(!n){toast("분류 이름 입력 필요");return;}if(CATS[n]){toast("이미 있는 분류");return;}cfgPut(c=>{c.cats=c.cats||{};c.cats[n]={c:"#0c8599",d:60};});render();ACT.cfgM();toast("분류 「"+n+"」 추가");},
  tabInfo(){tab="info";render();},
  ics(){icsOut(trip(tid));},
