@@ -675,7 +675,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 7.1판 · 2026-12-12";
+const VER="우리 여행 7.2판 · 2026-12-12";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#b45309;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -958,7 +958,7 @@ const lc=[].slice.call(document.querySelectorAll("style")).find(s=>s.textContent
 R.appendChild(app);
 try{const ps=document.createElement("style");ps.textContent="@media print{html,body{height:auto!important;overflow:visible!important;background:#fff!important}body>*:not(#nxHost){display:none!important}#nxHost{position:static!important;display:block!important}}";document.head.appendChild(ps);}catch(e){}
 const mapEl=document.createElement("div");mapEl.style.cssText="position:absolute;inset:0";let MAP=null,LAY=null,mapSig="";
-function setDark(){const m=LS.get("dark","a"),d=m==="1"||(m==="a"&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);host.classList.toggle("dark",!!d);}
+function setDark(){const m=LS.get("dark","a"),d=m==="1"||(m==="a"&&window.matchMedia&&matchMedia("(prefers-color-scheme:dark)").matches);host.classList.toggle("dark",!!d);try{applyCfg();}catch(e){}}
 function todayDi(tr){const t=ymd(new Date());for(let i=0;i<(tr.n||1);i++)if(ymd(dAdd(tr.d0,i))===t)return i;return -1;}
 function dday(tr){const a=new Date(tr.d0+"T00:00:00"),n=new Date(ymd(new Date())+"T00:00:00"),d=Math.round((a-n)/864e5),e=d+(tr.n||1)-1;return d>0?["D-"+d,""]:e>=0?["오늘","여행 중"]:["완료",""];}
 
@@ -967,11 +967,11 @@ function homeV(){
  const card=(t,p)=>{const dd=dday(t),a=dAdd(t.d0,0),b=dAdd(t.d0,(t.n||1)-1),c=t.cover?"":scene(t,sched(t,0));return `<button class="trip cvr${p?" past":""}" data-a="open" data-id="${esc(t.id)}"><span class="cvb"${c?` style="background:${SCN[c][0]}"`:""}>${t.cover?pimg(t.cover,"cvi",""):`<svg class="sc" viewBox="0 0 360 120" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${SCN[c][1]}</svg>`}<b class="tn">${esc(t.name)}</b><span class="ddb">${dd[0]==="완료"?"다녀옴":esc(dd[0])+(dd[1]?" · "+dd[1]:"")}</span></span><span class="tm2 meta">${dLab(a)}${t.n>1?" ~ "+dLab(b)+" · "+(t.n-1)+"박 "+t.n+"일":" · 당일"} · ${t.kind==="abr"?"해외":"국내"} · ${t.mode==="transit"?"대중교통":"자차"}</span></button>`;};const A=arts();
  const leg0=document.getElementById("tmTitle")?`<button class="trip past" data-a="legacy"><span class="dd">${ic("check",22)}</span><span class="grow"><b>타이베이 · 기존 여행모드 화면</b><span class="meta">12/8(화) ~ 12/11(금) · 한자 카드·환율·그림이 있는 원래 화면으로 열림</span></span>${ic("back",18).replace("<svg","<svg style='transform:rotate(180deg)'")}</button>`:"";
  return `<div class="top"><div class="r1"><h1 style="margin:0;font-size:calc(22px*var(--fz,1))">우리 여행</h1><button class="sync" data-a="sync"></button></div><div class="sub">부부 전용 · 두 휴대폰 공유</div></div>
- <div class="body"><div class="main full"><div class="home">${A.home?`<div class="card row" style="gap:14px">${pimg(A.home,"cpl","부부 그림")}<div class="grow"><b style="font-size:calc(17px*var(--fz,1))">${up.length?(dday(up[0])[0]==="오늘"?"오늘은 여행 날":"다음 여행 "+esc(dday(up[0])[0])):"다음 여행을 정할 차례"}</b><div class="meta">${up.length?esc(up[0].name)+" · "+dLab(dAdd(up[0].d0,0)):"아래에서 새 여행 만들기"}</div></div></div>`:""}
+ <div class="body"><div class="main full"><div class="home">${window.__NX_OLD?`<div class="card" style="border:1.5px solid var(--ac2)"><b>이 주소는 보관용</b><div class="meta" style="margin:4px 0 10px">앞으로의 수정은 새 주소에만 반영 · 일정·그림은 두 주소가 같은 저장소 사용</div><a class="btn t w" href="${"https:/"+"/sangbae-jung.github.io/trip/"}" target="_blank" rel="noopener">새 주소 열기 → 홈 화면에 추가</a></div>`:""}${A.home?`<div class="card row" style="gap:14px">${pimg(A.home,"cpl","부부 그림")}<div class="grow"><b style="font-size:calc(17px*var(--fz,1))">${up.length?(dday(up[0])[0]==="오늘"?"오늘은 여행 날":"다음 여행 "+esc(dday(up[0])[0])):"다음 여행을 정할 차례"}</b><div class="meta">${up.length?esc(up[0].name)+" · "+dLab(dAdd(up[0].d0,0)):"아래에서 새 여행 만들기"}</div></div></div>`:""}
  ${up.length?`<div class="lbl">다가오는 여행</div><div class="tg">${up.map(t=>card(t)).join("")}</div>`:`<div class="card">${emp("trip",net.first||!G?"다가오는 여행 없음 · 아래에서 새 여행 만들기":"여행 목록 불러오는 중…")}</div>`}
  <button class="btn p w" data-a="newTrip" style="margin:6px 0 4px">${ic("plus",18)}새 여행 만들기</button>
  ${past.length||leg0?`<div class="lbl">지난 여행</div><div class="tg">${past.map(t=>card(t,1)).join("")}</div>${leg0}${leg0&&G&&!ts.some(t=>/^tpe/.test(t.id))?`<button class="btn o w" data-a="importTpe" style="margin-bottom:10px">타이베이 기록을 새 앱으로 가져오기</button><div class="meta" style="margin:0 4px 10px">일정·장소·지출·사진 후기를 복사 · 기존 여행모드 화면과 원본 기록은 그대로 유지</div>`:""}`:""}
- ${G?`<button class="hlink" style="width:100%" data-a="artM">앱 그림 관리 ›</button>`:""}<div class="meta" style="text-align:center;margin-top:10px">${esc(VER)} · 두 휴대폰 공유 · 일정 하나 단위로 저장<br>그림: Gemini 생성</div>
+ <div class="g2" style="margin-top:8px"><button class="btn o" data-a="cfgM">설정</button><button class="btn o" data-a="artM">앱 그림 관리</button></div><div class="meta" style="text-align:center;margin-top:10px">${esc(VER)} · 두 휴대폰 공유 · 일정 하나 단위로 저장<br>그림: Gemini 생성</div>
  </div></div></div>`;
 }
 
@@ -1088,8 +1088,17 @@ const ART=window.__NX_ART||{cat:{},emp:{}};if(!ART.cat)ART.cat={};if(!ART.emp)AR
 const pimg=(id,cls,alt)=>{const u=PH[id]||CV[id]||"";return `<img class="${cls}" data-ph="${esc(id)}" data-cv="1" alt="${esc(alt||"")}"${u?` src="${u}"`:""}>`;};
 const cvSave=(id,u)=>{CV[id]=u;const k=Object.keys(CV);while(k.length>10)delete CV[k.shift()];LS.set("cv",CV);};
 const arts=()=>val("nx|art")||{};
-const cimg=cat=>ART.cat[cat]?`<img class="cti" src="${ART.cat[cat]}" alt="">`:cdot(cat,false,true);
-const emp=(k,t)=>`<div class="empty">${ART.emp[k]?`<img class="emi" src="${ART.emp[k]}" alt="">`:""}${t}</div>`;
+const cimg=cat=>(a=>a&&a[cat])((cfg().art||{}).cat)?pimg(cfg().art.cat[cat],"cti",""):ART.cat[cat]?`<img class="cti" src="${ART.cat[cat]}" alt="">`:cdot(cat,false,true);
+const emp=(k,t)=>`<div class="empty">${(a=>a&&a[k])((cfg().art||{}).emp)?pimg(cfg().art.emp[k],"emi",""):ART.emp[k]?`<img class="emi" src="${ART.emp[k]}" alt="">`:""}${t}</div>`;
+const CATS0=Object.assign({},CATS);
+const PALS=[{n:"주황·청록"},{n:"남색·주황",l:{ac:"#1d4ed8",acs:"#e0e9ff",ac2:"#b45309",ac2s:"#fdefd9"},d:{ac:"#8ab4ff",acs:"#1b2a4a",ac2:"#f6b26b",ac2s:"#3a2a14"}},{n:"초록·갈색",l:{ac:"#15803d",acs:"#e2f3e7",ac2:"#8d5524",ac2s:"#f3e8dc"},d:{ac:"#6fdc8c",acs:"#173321",ac2:"#e0b084",ac2s:"#3a2a1c"}},{n:"자주·청록",l:{ac:"#a21caf",acs:"#f9e6fb",ac2:"#0f766e",ac2s:"#def3f1"},d:{ac:"#e59cf0",acs:"#3a1740",ac2:"#5fd0c4",ac2s:"#153733"}}];
+const PST0="hand-painted gouache picture-book illustration, visible soft brush strokes, matte opaque paint, warm gentle colors, slightly simplified rounded shapes, cozy storybook mood",PCAR0="A white Volkswagen Golf Mk8 style five-door compact hatchback is parked on the road, seen from the rear three-quarter view, low wide stance, long hood, no badges, no license plate text.";
+const cfg=()=>val("nx|cfg")||{};
+const prep0=k=>{const c=cfg().prep;return c&&c[k]&&c[k].length?c[k]:PREP0[k];};
+function applyCfg(){const c=cfg(),cs=c.cats||{};Object.keys(CATS).forEach(k=>{if(!CATS0[k])delete CATS[k];});Object.keys(DUR).forEach(k=>{if(!DUR0[k])delete DUR[k];});Object.assign(CATS,CATS0);Object.assign(DUR,DUR0);
+ Object.keys(cs).forEach(k=>{const v=cs[k]||{};if(v.del){if(!CATS0[k])return;}if(/^#[0-9a-fA-F]{6}$/.test(v.c||""))CATS[k]=v.c;else if(!CATS[k])CATS[k]="#868e96";if(v.d>0)DUR[k]=+v.d;});
+ const p=PALS[+c.pal||0],m=p&&(host.classList.contains("dark")?p.d:p.l);["ac","acs","ac2","ac2s"].forEach(k=>{if(m)host.style.setProperty("--"+k,m[k]);else host.style.removeProperty("--"+k);});}
+const cfgPut=f=>{const c=JSON.parse(JSON.stringify(cfg()));f(c);put("nx|cfg",c,true);applyCfg();};
 function setFz(){host.style.setProperty("--fz",LS.get("fz","1"));}
 function upArt(file,max,done){if(!G){toast("미리보기 화면 · 그림 저장 불가");return;}toast("그림 올리는 중…");pickPhoto(file,max).then(u=>G.run("uploadPhoto",u.split(",")[1],"image/jpeg","art_"+Date.now()+".jpg").then(id=>{PH[id]=u;cvSave(id,u);done(id);toast("그림 저장됨 · 두 휴대폰 공유");render();},()=>toast("그림 올리기 실패 · 연결 확인 후 다시")),()=>toast("그림을 읽지 못함"));}
 function fillPhotos(){app.querySelectorAll("img[data-ph]").forEach(im=>{const id=im.getAttribute("data-ph");if(!PH[id]&&CV[id])PH[id]=CV[id];if(PH[id]){if(im.src!==PH[id])im.src=PH[id];return;}if(!G||phq[id])return;phq[id]=1;const cv=im.hasAttribute("data-cv");G.run("getPhoto",id).then(u=>{PH[id]=u;if(cv&&u)cvSave(id,u);delete phq[id];fillPhotos();},()=>{delete phq[id];});});}
@@ -1145,9 +1154,9 @@ function openBook(){
  book.classList.add("on");fillPhotos();
 }
 const PREP0={car:["지갑·카드·신분증","휴대폰 충전 · 차량용 충전선","주유량 확인","방한(장갑·목도리·핫팩)","물·간식","가족 방문 선물"],transit:["지갑·교통카드","휴대폰 충전 · 보조 배터리","방한·우산","물·간식"]};
-function prepCard(tr){const P=val("nx|prep|"+tr.id)||{items:(PREP0[tr.mode==="transit"?"transit":"car"]).map((t,i)=>({id:"d"+i,t:t,d:0}))},dn=P.items.filter(x=>x.d).length;
+function prepCard(tr){const P=val("nx|prep|"+tr.id)||{items:(prep0(tr.mode==="transit"?"transit":"car")).map((t,i)=>({id:"d"+i,t:t,d:0}))},dn=P.items.filter(x=>x.d).length;
  return `<div class="card"><h2>준비물 <span class="meta">${dn}/${P.items.length}</span></h2>${P.items.map(x=>`<div class="ex"><button class="row grow" data-a="prep" data-id="${esc(x.id)}" style="text-align:left;min-height:44px"><span class="dot" style="background:${x.d?"#2b8a3e":"var(--line)"};flex:none">${x.d?ic("check",14):""}</span><span class="grow" style="${x.d?"opacity:.5;text-decoration:line-through":""}">${esc(x.t)}</span></button><button class="ib" data-a="prepDel" data-id="${esc(x.id)}" aria-label="준비물 삭제">${ic("x",16)}</button></div>`).join("")}<div class="row" style="margin-top:10px"><input id="prepN" class="inp grow" placeholder="준비물 추가" style="min-width:0"><button class="btn p" data-a="prepAdd">추가</button></div></div>`;}
-const prepGet=tr=>JSON.parse(JSON.stringify(val("nx|prep|"+tr.id)||{items:(PREP0[tr.mode==="transit"?"transit":"car"]).map((t,i)=>({id:"d"+i,t:t,d:0}))}));
+const prepGet=tr=>JSON.parse(JSON.stringify(val("nx|prep|"+tr.id)||{items:(prep0(tr.mode==="transit"?"transit":"car")).map((t,i)=>({id:"d"+i,t:t,d:0}))}));
 function setV(tr){
  const b=tr.base||{};
  return `${prepCard(tr)}<div class="card"><h2>예약·준비 정보</h2><label class="f" style="margin:0"><textarea id="resv" placeholder="항공편·숙소·예약 번호·체크인 시각 등 · 입력 후 다른 곳을 누르면 저장 · 두 휴대폰 공유">${esc((val("nx|resv|"+tr.id)||{}).text||"")}</textarea></label></div><div class="card"><h2>여행 정보</h2><label class="f"><span>여행 이름</span><input data-set="name" value="${esc(tr.name)}"></label>
@@ -1179,6 +1188,7 @@ const big=document.createElement("div");big.className="big";app.appendChild(big)
 let toastEl=null,toastT=null,undoFn=null;
 function toast(t,undo){if(toastEl)toastEl.remove();undoFn=undo||null;toastEl=document.createElement("div");toastEl.className="toast";toastEl.innerHTML=`<span class="grow">${esc(t)}</span>${undo?'<button data-a="undo">되돌리기</button>':""}`;app.appendChild(toastEl);clearTimeout(toastT);toastT=setTimeout(()=>{if(toastEl){toastEl.remove();toastEl=null;}},undo?7000:3200);}
 function render(){
+ applyCfg();
  if(dragging){needR=true;return;}
  if(host.style.display==="none")return;
  const m=shell.querySelector(".main"),y=m?m.scrollTop:0,ae=R.activeElement,keep=ae&&shell.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);
@@ -1261,7 +1271,7 @@ function addItem(o){
  const its=items(tid,di),ai=addAfterId?its.findIndex(q=>q.id===addAfterId):-1,ao=ai>=0?(its[ai+1]?(its[ai].ord+its[ai+1].ord)/2:its[ai].ord+1):(its.length?its[its.length-1].ord:0)+1,x=Object.assign({id:uid(),tid:tid,di:di,ord:ao,name:"새 일정",cat:"기타",dur:60,fix:"",note:"",ll:null,q:"",mv:null,st:""},o);
  if(ai>=0)addAfterId=x.id;saveIt(x);toast("「"+x.name+"」 추가 · "+(ai>=0?"선택한 일정 뒤":"맨 뒤")+"에 배치",()=>{x.del=1;saveIt(x);if(SH&&SH.t==="add")openAdd();});return x;
 }
-const DUR={식사:70,카페:60,볼거리:60,만남:60,쇼핑:45,휴식:30,기타:45};
+const DUR={식사:70,카페:60,볼거리:60,만남:60,쇼핑:45,휴식:30,기타:45};const DUR0=Object.assign({},DUR);
 function openPlaceAdd(pid){const p=val("nx|pl|"+tid+"|"+pid);if(!p)return;SH={t:"pladd",id:pid};const tr=trip(tid);
  openSheet(`<div class="meta">${catOf(p.cat)}${p.z?" · "+esc(p.z):""}${p.hours?" · "+esc(p.hours):""}</div>${p.note?`<p style="margin:8px 0">${esc(p.note)}</p>`:""}<div class="row wr" style="margin-top:12px">${navBtns(tr,p.name,p.ll,p.name,false,true,p.gid)}<button class="btn" data-a="addPl" data-id="${esc(p.id)}">${ic("plus",18)}일정에 넣기</button></div>`,p.name);}
 let pk=null;
@@ -1303,7 +1313,7 @@ function openLeg(id){const tr=trip(tid),S=sched(tr,di),back=id==="__back",r=back
 function openNewTrip(){SH={t:"new"};const t=ymd(new Date());
  openSheet(`<label class="f"><span>여행 이름</span><input id="ntN" placeholder="예: 강릉 1박 2일"></label>
  <div class="g2"><label class="f"><span>시작일</span><input id="ntD" type="date" value="${t}"></label><label class="f"><span>일수</span><select id="ntK">${[1,2,3,4,5,6,7,8,9,10].map(i=>`<option value="${i}">${i===1?"당일":(i-1)+"박 "+i+"일"}</option>`).join("")}</select></label></div>
- <div class="g2"><label class="f"><span>유형</span><select id="ntT"><option value="dom-car">국내 · 자차</option><option value="dom-transit">국내 · 대중교통</option><option value="abr-transit">해외 · 대중교통</option><option value="abr-car">해외 · 렌터카</option></select></label><label class="f"><span>하루 출발 시각</span><input id="ntS" type="time" step="300" value="09:30"></label></div>
+ <div class="g2"><label class="f"><span>유형</span><select id="ntT"><option value="dom-car">국내 · 자차</option><option value="dom-transit">국내 · 대중교통</option><option value="abr-transit">해외 · 대중교통</option><option value="abr-car">해외 · 렌터카</option></select></label><label class="f"><span>하루 출발 시각</span><input id="ntS" type="time" step="300" value="${esc(cfg().start||"09:30")}"></label></div>
  <div class="meta" style="margin-bottom:14px">출발·도착 장소(집·숙소) = 만든 뒤 설정 탭에서 지정 · 국내 당일은 집 위치 자동 적용 · 해외 전용 기능(환율·현지어 카드) = 다음 단계</div>
  <button class="btn p w" data-a="ntSave">만들기</button>`,"새 여행");}
 
@@ -1403,12 +1413,25 @@ const ACT={
  cvMk(){const tr=trip(tid);SH={t:"cvmk"};openSheet(`<div class="meta" style="margin-bottom:10px">① 풍경 입력 → ② 문장 복사 + Gemini 열기 → ③ Gemini 입력칸에 붙여넣어 그림 생성·저장 → ④ 이 화면으로 돌아와 「표지 그림 · 고르기」</div><label class="f"><span>표지에 담을 풍경 (한글 가능)</span><textarea id="cvQ" style="min-height:72px" placeholder="예: 성산일출봉이 보이는 제주 해안 도로의 아침">${esc(tr.name)}의 대표 풍경</textarea></label><div class="row wr" style="margin-bottom:12px"><button class="chip" data-a="cvCar" id="cvCar" aria-pressed="${tr.mode!=="transit"}">우리 차(흰색 해치백) 넣기</button></div><button class="btn p w" data-a="cvGo">문장 복사 + Gemini 열기</button><div class="meta" style="margin-top:10px">그림 속 글자·상표는 넣지 않도록 문장에 포함됨 · 화풍 = 그림책 붓 그림(기존 그림과 동일)</div>`,"새 표지 그림 만들기");},
  cvCar(t){t.setAttribute("aria-pressed",t.getAttribute("aria-pressed")==="true"?"false":"true");},
  cvGo(){const q=(R.getElementById("cvQ").value||"").trim(),car=R.getElementById("cvCar").getAttribute("aria-pressed")==="true";if(!q){toast("풍경을 먼저 입력");return;}
-  const p="Create an image: "+q+"."+(car?" A white Volkswagen Golf Mk8 style five-door compact hatchback is parked on the road, seen from the rear three-quarter view, low wide stance, long hood, no badges, no license plate text.":"")+" Wide landscape 16:9, main subjects in the middle horizontal band, calm sky at the top. Style: hand-painted gouache picture-book illustration, visible soft brush strokes, matte opaque paint, warm gentle colors, slightly simplified rounded shapes, cozy storybook mood. No text, no letters, no numbers, no labels, no logos, no signs with writing.";
+  const p="Create an image: "+q+"."+(car?" "+(cfg().pcar||PCAR0):"")+" Wide landscape 16:9, main subjects in the middle horizontal band, calm sky at the top. Style: "+(cfg().pst||PST0)+". No text, no letters, no numbers, no labels, no logos, no signs with writing.";
   const go=()=>{toast("문장 복사됨 · Gemini 입력칸에 붙여넣기");window.open("https:/"+"/gemini.google.com/app","_blank","noopener");};
   const fb=()=>{const ta=document.createElement("textarea");ta.value=p;ta.style.cssText="position:fixed;left:0;top:0;opacity:0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.remove();if(ok)go();else{const b=R.getElementById("cvQ");b.value=p;b.select();toast("자동 복사 불가 · 칸의 문장을 길게 눌러 복사 후 Gemini에 붙여넣기");}};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(p).then(go,fb);else fb();},
  cvDel(){const tr=Object.assign({},trip(tid));delete tr.cover;put("nx|trip|"+tid,tr,true);render();},
- artM(){const A=arts();SH={t:"art"};openSheet(`<div class="meta" style="margin-bottom:6px">부부 그림 4자세 · 가족 드라이브에 저장 · 두 휴대폰 공유</div>${[["home","여행 목록 화면"],["car","출발 전 · 자차 여행"],["walk","출발 전 · 대중교통 여행"],["done","여행 종료"]].map(o=>`<div class="arts">${A[o[0]]?pimg(A[o[0]],"ph",""):`<span class="ph"></span>`}<b>${o[1]}</b><label class="btn s o" style="cursor:pointer">${A[o[0]]?"바꾸기":"고르기"}<input data-art="${o[0]}" type="file" accept="image/jpeg,image/png,image/webp" style="display:none"></label></div>`).join("")}`,"앱 그림 관리");fillPhotos();},
+ cfgM(){const c=cfg();SH={t:"cfg"};openSheet(`<div class="meta" style="margin-bottom:8px">바꾸면 바로 저장 · 두 휴대폰에 함께 적용</div>
+ <div class="sec">분류 · 색 · 기본 머무는 시간(분)</div>${Object.keys(CATS).map(k=>`<div class="row" style="padding:6px 0;gap:8px"><b class="grow">${esc(k)}</b><input type="color" data-cfc="${esc(k)}" value="${esc(CATS[k])}" aria-label="${esc(k)} 색" style="width:52px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--card)"><input type="number" inputmode="numeric" data-cfd="${esc(k)}" value="${DUR[k]||60}" aria-label="${esc(k)} 기본 머무는 시간" style="width:76px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);font-size:calc(16px*var(--fz,1))"></div>`).join("")}
+ <div class="row" style="margin:8px 0 14px"><input id="cfN" class="inp grow" placeholder="새 분류 이름" style="min-width:0"><button class="btn p" data-a="cfAdd">추가</button></div>
+ <div class="sec">색 조합</div><div class="row wr" style="margin-bottom:14px">${PALS.map((p,i)=>`<button class="chip" data-a="cfPal" data-v="${i}" aria-pressed="${(+c.pal||0)===i}"><i style="width:14px;height:14px;border-radius:5px;background:${p.l?p.l.ac:"#c2410c"}"></i><i style="width:14px;height:14px;border-radius:5px;background:${p.l?p.l.ac2:"#1f6f5c"}"></i>${p.n}</button>`).join("")}</div>
+ <div class="sec">기본값</div><label class="f"><span>새 여행의 하루 출발 시각</span><input id="cfS" type="time" step="300" value="${esc(c.start||"09:30")}"></label>
+ <label class="f"><span>준비물 기본 목록 · 자차 (한 줄에 하나)</span><textarea id="cfP1" style="min-height:110px">${esc(prep0("car").join("\n"))}</textarea></label>
+ <label class="f"><span>준비물 기본 목록 · 대중교통 (한 줄에 하나)</span><textarea id="cfP2" style="min-height:110px">${esc(prep0("transit").join("\n"))}</textarea></label>
+ <details class="fold more"><summary>표지 그림 문장<span class="sm">화풍 · 차량 묘사(영어)</span></summary><div class="fb"><label class="f"><span>화풍</span><textarea id="cfT1" style="min-height:90px">${esc(c.pst||PST0)}</textarea></label><label class="f"><span>차량 묘사</span><textarea id="cfT2" style="min-height:90px">${esc(c.pcar||PCAR0)}</textarea></label></div></details>
+ <button class="btn w" data-a="cfReset" style="margin-top:12px">설정을 처음 값으로 되돌리기</button><div class="meta" style="margin-top:8px">분류 이름 바꾸기 = 미지원(이미 넣은 일정의 분류가 어긋남) · 준비물 기본 목록은 새로 만드는 여행부터 적용</div>`,"설정");},
+ cfAdd(){const n=(R.getElementById("cfN").value||"").trim().slice(0,8);if(!n){toast("분류 이름 입력 필요");return;}if(CATS[n]){toast("이미 있는 분류");return;}cfgPut(c=>{c.cats=c.cats||{};c.cats[n]={c:"#0c8599",d:60};});render();ACT.cfgM();toast("분류 「"+n+"」 추가");},
+ cfPal(t){cfgPut(c=>{c.pal=+t.dataset.v;});render();ACT.cfgM();},
+ cfReset(){const old=cfg();put("nx|cfg",{},true);applyCfg();closeSheet();render();toast("설정을 처음 값으로 복귀",()=>{put("nx|cfg",old,true);applyCfg();render();});},
+ artM(){const A=arts();SH={t:"art"};openSheet(`<div class="meta" style="margin-bottom:6px">부부 그림 4자세 · 가족 드라이브에 저장 · 두 휴대폰 공유</div>${[["home","여행 목록 화면"],["car","출발 전 · 자차 여행"],["walk","출발 전 · 대중교통 여행"],["done","여행 종료"]].map(o=>`<div class="arts">${A[o[0]]?pimg(A[o[0]],"ph",""):`<span class="ph"></span>`}<b>${o[1]}</b><label class="btn s o" style="cursor:pointer">${A[o[0]]?"바꾸기":"고르기"}<input data-art="${o[0]}" type="file" accept="image/jpeg,image/png,image/webp" style="display:none"></label></div>`).join("")}<div class="sec" style="margin-top:14px">분류 삽화</div>${Object.keys(CATS).map(k=>`<div class="arts">${cimg(k).replace('class="cti"','class="ph"').replace(/<span class="cd[^>]*>/,'<span class="ph" style="display:flex;align-items:center;justify-content:center">')}<b>${esc(k)}</b><label class="btn s o" style="cursor:pointer">바꾸기<input data-art2="cat:${esc(k)}" type="file" accept="image/jpeg,image/png,image/webp" style="display:none"></label></div>`).join("")}<div class="sec" style="margin-top:14px">빈 화면 삽화</div>${[["trip","여행 없음"],["plan","일정 없음"],["near","장소 없음"],["log","후기 없음"]].map(o=>`<div class="arts">${emp(o[0],"").replace('<div class="empty">',"").replace("</div>","").replace('class="emi"','class="ph"')||`<span class="ph"></span>`}<b>${o[1]}</b><label class="btn s o" style="cursor:pointer">바꾸기<input data-art2="emp:${o[0]}" type="file" accept="image/jpeg,image/png,image/webp" style="display:none"></label></div>`).join("")}<button class="btn w" data-a="art2Reset" style="margin-top:12px">삽화를 기본 그림으로 되돌리기</button>`,"앱 그림 관리");fillPhotos();},
+ art2Reset(){cfgPut(c=>{delete c.art;});closeSheet();render();toast("삽화 기본 그림으로 복귀");},
  delTrip(t){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.innerHTML="한 번 더 눌러 삭제 확정";return;}const tr=trip(tid);put("nx|trip|"+tid,Object.assign({},tr,{del:1}),true);view="home";render();toast("「"+tr.name+"」 삭제",()=>{put("nx|trip|"+tr.id,tr);});},
  newTrip(){openNewTrip();},
  ntSave(){const n=(R.getElementById("ntN").value||"").trim();if(!n){toast("여행 이름 입력 필요");return;}const ty=R.getElementById("ntT").value.split("-"),k=+R.getElementById("ntK").value,dom=ty[0]==="dom";
@@ -1434,6 +1457,13 @@ app.addEventListener("change",e=>{
  else if(t.id==="diary"){put("nx|diary|"+tid+"|"+di,{text:t.value},true);}
  else if(t.id==="cvF"){const f=t.files&&t.files[0];if(f)upArt(f,960,id=>{put("nx|trip|"+tid,Object.assign({},trip(tid),{cover:id}),true);});}
  else if(t.matches("[data-art]")){const f=t.files&&t.files[0],k=t.dataset.art;if(f)upArt(f,560,id=>{const A=Object.assign({},arts());A[k]=id;put("nx|art",A,true);closeSheet();});}
+ else if(t.matches("[data-art2]")){const f=t.files&&t.files[0],k=t.dataset.art2.split(":");if(f)upArt(f,360,id=>{cfgPut(c=>{c.art=c.art||{};c.art[k[0]]=c.art[k[0]]||{};c.art[k[0]][k[1]]=id;});closeSheet();});}
+ else if(t.matches("[data-cfc]")){const k=t.dataset.cfc,v=t.value;cfgPut(c=>{c.cats=c.cats||{};c.cats[k]=Object.assign({},c.cats[k],{c:v});});needR=true;}
+ else if(t.matches("[data-cfd]")){const k=t.dataset.cfd,v=Math.max(5,Math.min(600,+t.value||0));cfgPut(c=>{c.cats=c.cats||{};c.cats[k]=Object.assign({},c.cats[k],{d:v});});}
+ else if(t.id==="cfS"){cfgPut(c=>{c.start=t.value||"09:30";});}
+ else if(t.id==="cfP1"||t.id==="cfP2"){const L=t.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,30),k=t.id==="cfP1"?"car":"transit";cfgPut(c=>{c.prep=c.prep||{};c.prep[k]=L;});}
+ else if(t.id==="cfT1"){cfgPut(c=>{c.pst=t.value.trim();});}
+ else if(t.id==="cfT2"){cfgPut(c=>{c.pcar=t.value.trim();});}
  else if(t.id==="rvF"){const f=t.files&&t.files[0];if(f)pickPhoto(f).then(u=>{rvImg=u;toast("사진 선택됨 · 「후기 저장」을 눌러야 올라감");},()=>toast("사진을 읽지 못함"));}
  else if(t.id==="memo"){put("nx|memo|"+tid,{text:t.value},true);}
  else if(t.matches("[data-set]")){const tr=Object.assign({},trip(tid)),k=t.dataset.set;tr[k]=k==="n"?+t.value:k==="fx"?(+t.value||0):k==="cur"?t.value.trim().toUpperCase():t.value;if(k==="d0"&&!t.value)return;put("nx|trip|"+tid,tr,true);needR=true;}
