@@ -675,7 +675,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 6판 · 2026-12-12";
+const VER="우리 여행 6.1판 · 2026-12-12";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#b45309;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -773,7 +773,9 @@ a{color:inherit;text-decoration:none}
 .f{display:block;margin-bottom:12px}.f>span{display:block;font-size:12.5px;font-weight:800;color:var(--sub);margin-bottom:5px}
 .f input,.f select,.f textarea,.inp{width:100%;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);font-size:16px}
 .f textarea{min-height:76px;resize:vertical}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}.g3 .btn{padding-left:6px;padding-right:6px}
+.sec{font-size:12.5px;font-weight:800;color:var(--sub);margin:2px 0 8px;display:flex;align-items:center;gap:8px}.sec:after{content:"";flex:1;height:1px;background:var(--line)}
+details.fold>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:48px;font-weight:800;font-size:14.5px;cursor:pointer}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary:after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg) translate(-2px,-2px);flex:none}details.fold[open]>summary:after{transform:rotate(-135deg) translate(-2px,-2px)}details.fold>summary .sm{font-weight:600;color:var(--sub);font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}details.card.fold{padding:0 16px}details.card.fold>.fb{padding:0 0 14px;display:flex;flex-direction:column;gap:8px}details.fold.bad>summary b{color:var(--bad)}details.fold.more{border-top:1px solid var(--line);margin-top:4px}details.fold.more>.fb{padding-top:4px}
 .step{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.step b{min-width:84px;text-align:center;font-size:16px}
 .toast{position:absolute;left:12px;right:12px;bottom:76px;z-index:30;background:#222;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;box-shadow:var(--sh2);min-height:52px}
 .toast button{color:#fdba74;font-weight:800;min-height:40px;padding:0 10px}
@@ -932,7 +934,7 @@ function navBtns(tr,n,ll,q,small,full,gid){
  return h;
 }
 
-let view=LS.get("view","home"),tid=LS.get("tid",""),tab="today",di=0,pf="전체",seg="list",ref="auto",gps=null,SH=null,dragging=false,needR=false;
+let view=LS.get("view","home"),tid=LS.get("tid",""),tab="today",di=0,pf="전체",seg="list",ref="auto",gps=null,SH=null,dragging=false,needR=false,FO={};
 const wide=()=>host.clientWidth>=880;
 const app=document.createElement("div");app.className="app";
 const st=document.createElement("style");st.textContent=CSS;R.appendChild(st);
@@ -968,7 +970,8 @@ function wxCard(tr,S){
  if(!w||Date.now()-w.at>3600e3){if(!WX["q"+k]&&navigator.onLine){WX["q"+k]=1;fetch("https://api.open-meteo.com/v1/forecast?latitude="+ll[0]+"&longitude="+ll[1]+"&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&timezone=auto&start_date="+ds+"&end_date="+ds).then(r=>r.json()).then(j=>{const h=j.hourly;if(!h||!h.time)return;WX={};WX[k]={at:Date.now(),h:h.time.map((t,i)=>[+t.slice(11,13),Math.round(h.temperature_2m[i]),h.precipitation_probability?h.precipitation_probability[i]:null,h.weather_code[i],Math.round(h.wind_speed_10m[i]/3.6)])};LS.set("wx",WX);render();}).catch(()=>{});}
   if(!w)return `<div class="card"><h2>날씨</h2><div class="meta">예보 불러오는 중 · 여행일 16일 전부터 표시</div></div>`;}
  const H=w.h.filter(x=>x[0]>=9&&x[0]<=21&&x[0]%3===0),rain=w.h.filter(x=>x[0]>=9&&x[0]<=21&&x[2]>=50).length;
- return `<div class="card"><h2>날씨 <span class="meta">${dLab(dAdd(tr.d0,di))}</span></h2><div style="display:grid;grid-template-columns:repeat(${H.length},1fr);gap:4px;text-align:center">${H.map(x=>`<div><div class="meta">${x[0]}시</div><b style="font-size:17px">${x[1]}°</b><div class="meta">${WC(x[3])}</div><div class="meta" style="color:${x[2]>=50?"var(--bad)":"var(--sub)"}">${x[2]==null?"":"강수 "+x[2]+"%"}</div><div class="meta">${x[4]}m/s</div></div>`).join("")}</div>${rain?`<div class="warnb" style="margin-top:10px">강수 확률 50% 이상 시간대 있음 → 주변 탭의 실내 장소 확인</div>`:""}<div class="meta" style="margin-top:8px">출처 Open-Meteo 예보 · ${new Date(w.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 조회</div></div>`;
+ const D=w.h.filter(x=>x[0]>=9&&x[0]<=21),tp=D.map(x=>x[1]),rm=Math.max.apply(null,D.map(x=>x[2]||0)),op=FO.wx==null?rain>0:FO.wx;
+ return `<details class="card fold" data-fo="wx"${op?" open":""}><summary>날씨 <b>${Math.min.apply(null,tp)}~${Math.max.apply(null,tp)}°</b><span class="sm">${rain?"비 가능 · ":""}강수 최대 ${rm}% · ${dLab(dAdd(tr.d0,di))}</span></summary><div class="fb"><div style="display:grid;grid-template-columns:repeat(${H.length},1fr);gap:4px;text-align:center">${H.map(x=>`<div><div class="meta">${x[0]}시</div><b style="font-size:17px">${x[1]}°</b><div class="meta">${WC(x[3])}</div><div class="meta" style="color:${x[2]>=50?"var(--bad)":"var(--sub)"}">${x[2]==null?"":"강수 "+x[2]+"%"}</div><div class="meta">${x[4]}m/s</div></div>`).join("")}</div>${rain?`<div class="warnb" style="margin-top:10px">강수 확률 50% 이상 시간대 있음 → 주변 탭의 실내 장소 확인</div>`:""}<div class="meta" style="margin-top:8px">출처 Open-Meteo 예보 · ${new Date(w.at).toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} 조회</div></div></details>`;
 }
 const dayTitle=(tr,S)=>S.day.title||S.rows.filter(r=>!r.skip).map(r=>r.x.name.replace(/\s*\(.*?\)/g,"").split(" · ").pop().replace(/^(저녁|점심|아침)\s*/,"")).filter(Boolean).slice(0,4).join(" · ")||"일정 없음";
 const SCN={
@@ -1013,13 +1016,13 @@ function nextCard(tr,S){
  else{k=now<S.home?"귀가 중":"오늘 일정 끝";t=bn+" 도착 "+hm(S.home);m=rows.length?"남은 일정 "+rows.length+"건(예정 시각 지남)":"모든 일정 완료";tg="base";}
  const go=tg==="base"?navBtns(tr,b.name||bn,b.ll,""):tg?nv(tr,tg.x):"";
  return `<div class="card nx"><div class="row"><span class="k grow">${k}</span><span class="meta"><b>${dn}/${all.length}</b></span></div><div class="t">${t}</div><div class="m">${m}</div><div class="pg"><i style="width:${all.length?Math.round(dn/all.length*100):0}%"></i></div>
- <div class="row wr">${go}${tg&&tg!=="base"?`<button class="btn" data-a="item" data-id="${esc(tg.x.id)}">자세히</button>`:""}<button class="btn" data-a="re">지금부터 다시 계산</button></div>${tg!=="base"?`<button class="hlink" style="width:100%" data-a="goBase">${esc(bn)}으로 길찾기 ›</button>`:""}</div>`;
+ <div class="row wr">${go}</div><div class="g3">${curR?`<button class="btn p" data-a="doneNow" data-id="${esc(curR.x.id)}">${ic("check",18)}완료</button>`:""}<button class="btn" data-a="re">${now>=S.start?"늦음 · 다시 계산":"다시 계산"}</button>${(curR||(tg&&tg!=="base"))?`<button class="btn" data-a="item" data-id="${esc((curR||tg).x.id)}">자세히</button>`:""}</div>${tg!=="base"?`<button class="hlink" style="width:100%" data-a="goBase">${esc(bn)}으로 길찾기 ›</button>`:""}</div>`;
 }
 function todayV(tr){
  const ti=todayDi(tr);if(ti>=0)di=ti;const S=sched(tr,di),all=S.rows.filter(r=>!r.skip),dn=all.filter(r=>r.x.st==="done").length,dd=dday(tr),b=tr.base||{};
  const head=ti>=0?nextCard(tr,S):dd[0]==="완료"?`<div class="card"><h2>여행 종료</h2><div class="meta">일정 탭에서 날짜별 일정 · 기록 탭에서 지출 확인</div></div>`:`<div class="card nx"><div class="k">${esc(dd[0])} · ${dLab(dAdd(tr.d0,0))} 출발</div><div class="t">${esc(b.label||"집")} 출발 ${hm(S.start)} → 도착 ${hm(S.home)}</div><div class="m">일정 ${all.length}곳 · 머무는 시간 ${dur(S.stay)} · 이동 ${dur(S.mv)}</div></div>`;
  const W=warns(tr,S);
- return `${hero(tr,S)}${head}${dd[0]==="완료"?"":wxCard(tr,S)}${W.length?`<div class="card chk bad"><b>확인 필요 ${W.length}건</b>${W.join("")}</div>`:""}
+ return `${hero(tr,S)}${head}${dd[0]==="완료"?"":wxCard(tr,S)}${W.length?(o=>`<details class="card fold bad" data-fo="wn"${o?" open":""}><summary><b>확인 필요 ${W.length}건</b><span class="sm">${W.filter(q=>/warnb b/.test(q)).length?"일정 조정 필요":"참고 사항"}</span></summary><div class="fb">${W.join("")}</div></details>`)(FO.wn==null?W.some(q=>/warnb b/.test(q)):FO.wn):""}
  <div class="card"><div class="row" style="margin-bottom:6px"><h2 class="grow" style="margin:0">${ti>=0?"오늘 일정":tr.n>1?(di+1)+"일차 일정":"일정"} <span class="meta">${dn}/${all.length}</span></h2><button class="btn s o" data-a="routeMap">${ic("map",16)}경로 지도</button></div>${timeline(tr,S,ti,false)}</div>`;
 }
 function planV(tr){
@@ -1204,18 +1207,22 @@ function openItem(id){
  const tr=trip(tid),x=val("nx|it|"+tid+"|"+id);if(!tr||!x||x.del)return;SH={t:"item",id:id};
  const S=sched(tr,x.di|0),r=S.rows.find(q=>q.x.id===id)||{};
  openSheet(`<div class="meta" style="margin-bottom:10px">${r.st!=null?hm(r.st)+" ~ "+hm(r.en)+" · ":""}${catOf(x.cat)}${r.lg?" · 앞 이동 "+dur(r.lg.m):""}</div>
- <div class="row wr" style="margin-bottom:14px">${nv(tr,x,false,true)}<a class="btn" href="${esc(NAV.nsearch(x.q||x.name))}" target="_blank" rel="noopener">장소 정보</a></div>
+ <div class="sec">가기</div>
+ <div class="row wr" style="margin-bottom:8px">${nv(tr,x,false,true)}<a class="btn" href="${esc(NAV.nsearch(x.q||x.name))}" target="_blank" rel="noopener">장소 정보</a></div>
  <div class="g2" style="margin-bottom:14px"><button class="btn${x.st==="done"?" p":""}" data-a="st" data-v="done">${ic("check",18)}${x.st==="done"?"완료 취소":"완료"}</button><button class="btn${x.st==="skip"?" p":""}" data-a="st" data-v="skip">${x.st==="skip"?"건너뛰기 취소":"건너뛰기"}</button></div>
+ ${tr.kind==="abr"?`<div class="g2" style="margin-bottom:12px"><button class="btn t" data-a="big">현지어로 보여주기</button><label class="f" style="margin:0"><input data-it="ln" value="${esc(x.ln||"")}" placeholder="현지 이름(현지어)" aria-label="현지 이름"></label></div>`:""}
+ <div class="sec">조정</div>
  <div class="f"><span>머무는 시간 · 바꾸면 뒤 일정 시각 자동 변경</span><div class="step"><button class="btn" data-a="dur" data-v="-15">−15분</button><b id="durV">${dur(x.dur||0)}</b><button class="btn" data-a="dur" data-v="15">＋15분</button><button class="btn" data-a="dur" data-v="60">＋1시간</button></div></div>
  <div class="f"><span>시작 시각</span><div class="row"><button class="chip" data-a="fix" data-v="0" aria-pressed="${!x.fix}">자동(앞 일정에 맞춤)</button><button class="chip" data-a="fix" data-v="1" aria-pressed="${!!x.fix}">${ic("lock",14)}고정</button><input id="fixT" type="time" step="300" value="${esc(x.fix||hm(r.st||0))}" style="min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);font-size:16px;${x.fix?"":"display:none"}"></div></div>
- ${tr.kind==="abr"?`<div class="g2" style="margin-bottom:12px"><button class="btn t" data-a="big">현지어로 보여주기</button><label class="f" style="margin:0"><input data-it="ln" value="${esc(x.ln||"")}" placeholder="현지 이름(현지어)" aria-label="현지 이름"></label></div>`:""}
+ <div class="g2" style="margin-bottom:12px"><button class="btn o" data-a="swap">다른 장소로 교체</button><button class="btn o" data-a="addAfter">이 뒤에 일정 추가</button></div>
+ <details class="fold more" data-fo="more"${FO.more?" open":""}><summary>더 보기<span class="sm">이름 · 분류 · 메모 · 위치 · 복제 · 빼기</span></summary><div class="fb">
  <label class="f"><span>이름</span><input data-it="name" value="${esc(x.name)}"></label>
  <div class="g2"><label class="f"><span>분류</span><select data-it="cat">${Object.keys(CATS).map(c=>`<option${c===x.cat?" selected":""}>${c}</option>`).join("")}</select></label>${tr.n>1?`<label class="f"><span>날짜</span><select data-it="di">${Array.from({length:tr.n},(q,i)=>`<option value="${i}"${i===(x.di|0)?" selected":""}>${i+1}일차 ${dLab(dAdd(tr.d0,i))}</option>`).join("")}</select></label>`:`<label class="f"><span>앞 이동 시간(분) · 비우면 자동</span><input data-it="mv" type="number" inputmode="numeric" value="${x.mv==null?"":x.mv}" placeholder="${r.lg?(r.lg.auto!=null?r.lg.auto:r.lg.m):""}"></label>`}</div>
  <label class="f"><span>메모</span><textarea data-it="note">${esc(x.note||"")}</textarea></label>
  <div class="f"><span>위치</span><div class="row"><span class="grow meta">${x.ll?"지정됨 · 지도·이동 시간에 사용":"미지정 · 이동 시간 15분 가정"}</span><button class="btn s" data-a="itLoc">${x.ll?"위치 바꾸기":"위치 지정"}</button></div></div>
  <div class="meta" style="margin-bottom:12px">입력 내용 = 자동 저장</div>
- <div class="g2" style="margin-bottom:8px"><button class="btn o" data-a="swap">다른 장소로 교체</button><button class="btn o" data-a="addAfter">이 뒤에 일정 추가</button></div>
- <div class="g2"><button class="btn" data-a="dup">복제</button><button class="btn d" data-a="delIt">${ic("trash",18)}일정에서 빼기</button></div>`,x.name);
+ <div class="g2"><button class="btn" data-a="dup">복제</button><button class="btn d" data-a="delIt">${ic("trash",18)}일정에서 빼기</button></div>
+ </div></details>`,x.name);
 }
 function openAdd(){
  const tr=trip(tid),P=places(tid),used={};items(tid).forEach(x=>{if(x.pid)used[x.pid]=1;});SH={t:"add"};
@@ -1295,6 +1302,7 @@ const ACT={
  close(){closeSheet();},
  undo(){const f=undoFn;undoFn=null;if(toastEl){toastEl.remove();toastEl=null;}if(f)f();},
  item(t){openItem(t.dataset.id);},
+ doneNow(t){const x=val("nx|it|"+tid+"|"+t.dataset.id);if(!x)return;x.st="done";saveIt(x);render();toast("완료 처리 · 다음 일정으로 넘어감");},
  done(t){const x=val("nx|it|"+tid+"|"+t.dataset.id);if(!x)return;x.st=x.st==="done"?"":"done";saveIt(x);},
  st(t){const x=val("nx|it|"+tid+"|"+SH.id);x.st=x.st===t.dataset.v?"":t.dataset.v;saveIt(x);closeSheet();},
  dur(t){const x=val("nx|it|"+tid+"|"+SH.id);x.dur=Math.max(0,(x.dur||0)+(+t.dataset.v));saveIt(x);R.getElementById("durV").textContent=dur(x.dur);},
@@ -1373,6 +1381,7 @@ const ACT={
   const tr={id:"t"+uid(),name:n,kind:ty[0],mode:ty[1],d0:R.getElementById("ntD").value,n:k,start:R.getElementById("ntS").value||"09:30",nav:"both",base:dom&&k===1&&home?home:{label:k===1&&dom?"집":"숙소",name:"",ll:null}};
   put("nx|trip|"+tr.id,tr,true);closeSheet();tid=tr.id;view="trip";tab="plan";seg="list";di=0;mapSig="";render();toast("여행 생성 · 일정 추가로 시작");}
 };
+app.addEventListener("toggle",e=>{const k=e.target&&e.target.dataset&&e.target.dataset.fo;if(k)FO[k]=e.target.open;},true);
 app.addEventListener("click",e=>{if(Date.now()<noClick){e.preventDefault();e.stopPropagation();return;}const t=e.target.closest("[data-a]");if(!t||!app.contains(t))return;const f=ACT[t.dataset.a];if(f){if(t.tagName!=="A")e.preventDefault();f(t,e);}});
 app.addEventListener("click",e=>{
  const a=e.target.closest("a[data-nav]");if(!a)return;const href=a.getAttribute("href")||"",alt=a.dataset.alt||"",nm=a.dataset.nav||"",top=window.top===window;
