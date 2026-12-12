@@ -675,7 +675,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 5판 · 2026-12-12";
+const VER="우리 여행 5.1판 · 2026-12-12";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#b45309;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -1162,7 +1162,7 @@ function render(){
 shell.addEventListener("focusout",()=>{setTimeout(()=>{if(needR&&!dragging){needR=false;render();}},60);});
 
 let gm={z:0,img:{},busy:{}};
-const mapMode=tr=>LS.get("mm_"+tr.kind,tr.kind==="abr"?"g":"l");
+const mapMode=tr=>LS.get("mm2_"+tr.kind,"g");
 function gmapDraw(slot,tr){
  const S=sched(tr,di),b=tr.base&&tr.base.ll,pts=[];S.rows.forEach(r=>{if(!r.skip&&r.x.ll)pts.push([+r.x.ll[0].toFixed(5),+r.x.ll[1].toFixed(5),0]);});
  const w=Math.max(240,Math.min(640,slot.clientWidth||360)),h=Math.max(240,Math.min(640,(slot.clientHeight||360)-52)),o={pts:pts,w:w,h:h};
@@ -1281,7 +1281,7 @@ const ACT={
  legacy(){LS.set("view","legacy");showLegacy();},
  tab(t){tab=t.dataset.t;const m=shell.querySelector('.main');if(m)m.scrollTop=0;render();},
  seg(t){seg=t.dataset.v;render();},
- mapMode(t){const tr=trip(tid);LS.set("mm_"+tr.kind,t.dataset.v);gm.z=0;const sl=shell.querySelector(".mapslot");if(sl&&t.dataset.v==="l")sl.innerHTML="";mapSig="";render();},
+ mapMode(t){const tr=trip(tid);LS.set("mm2_"+tr.kind,t.dataset.v);gm.z=0;const sl=shell.querySelector(".mapslot");if(sl&&t.dataset.v==="l")sl.innerHTML="";mapSig="";render();},
  gz(t){const v=+t.dataset.v;gm.z=v===0?0:Math.max(3,Math.min(19,(gm.z||12)+v));mountMap();},
  dayOpen(t){di=+t.dataset.i;seg="list";mapSig="";render();},
  itemDay(t){di=+t.dataset.i;openItem(t.dataset.id);},
