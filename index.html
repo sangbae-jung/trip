@@ -675,7 +675,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 7.10판 · 2026-12-13";
+const VER="우리 여행 7.11판 · 2026-12-13";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#92400e;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -1112,7 +1112,7 @@ function applyCfg(){const c=cfg(),cs=c.cats||{};Object.keys(CATS).forEach(k=>{if
  const p=PALS[+c.pal||0],m=p&&(host.classList.contains("dark")?p.d:p.l);["ac","acs","ac2","ac2s"].forEach(k=>{if(m)host.style.setProperty("--"+k,m[k]);else host.style.removeProperty("--"+k);});}
 const cfgPut=f=>{const c=JSON.parse(JSON.stringify(cfg()));f(c);put("nx|cfg",c,true);applyCfg();};
 function setFz(){host.style.setProperty("--fz",LS.get("fz","1"));}
-function upArt(file,max,done){if(!G){toast("미리보기 화면 · 그림 저장 불가");return;}toast("그림 올리는 중…");pickPhoto(file,max).then(u=>G.run("uploadPhoto",u.split(",")[1],"image/jpeg","art_"+Date.now()+".jpg").then(id=>{PH[id]=u;cvSave(id,u);done(id);toast("그림 저장됨 · 두 휴대폰 공유");if(R.activeElement&&R.activeElement.blur)R.activeElement.blur();needR=false;render();},()=>toast("그림 올리기 실패 · 연결 확인 후 다시")),()=>toast("그림을 읽지 못함"));}
+function upArt(file,max,done){if(!G){toast("미리보기 화면 · 그림 저장 불가");return;}toast("그림 올리는 중…");pickPhoto(file,max).then(u=>G.run("uploadPhoto",u.split(",")[1],"image/jpeg","art_"+Date.now()+".jpg").then(id=>{PH[id]=u;cvSave(id,u);done(id);toast("그림 저장됨 · 두 휴대폰 공유");if(R.activeElement&&R.activeElement.blur)R.activeElement.blur();needR=false;render();},e=>toast("그림 올리기 실패 · "+String(e&&e.message||e||"연결 확인").slice(0,40))),()=>toast("그림을 읽지 못함 · 다른 그림으로 다시"));}
 function fillPhotos(){app.querySelectorAll("img[data-ph]").forEach(im=>{const id=im.getAttribute("data-ph");if(!PH[id]&&CV[id])PH[id]=CV[id];if(PH[id]){if(im.src!==PH[id])im.src=PH[id];return;}if(!G||phq[id])return;phq[id]=1;const cv=im.hasAttribute("data-cv");G.run("getPhoto",id).then(u=>{PH[id]=u;if(cv&&u)cvSave(id,u);delete phq[id];fillPhotos();},()=>{delete phq[id];});});}
 function pickPhoto(file,mx){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,(mx||1280)/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",0.82));};im.onerror=rej;im.src=u;});}
 function logV(tr){
@@ -1212,6 +1212,7 @@ function toast(t,undo){if(toastEl)toastEl.remove();undoFn=undo||null;toastEl=doc
 function render(){
  applyCfg();
  if(dragging){needR=true;return;}
+ if(picking&&Date.now()-picking<180000){needR=true;return;}
  if(host.style.display==="none")return;
  const m=shell.querySelector(".main"),y=m?m.scrollTop:0,ae=R.activeElement,keep=ae&&shell.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName);
  if(keep){needR=true;return;}
@@ -1516,7 +1517,10 @@ const ACT={
   const tr={id:"t"+uid(),name:n,kind:ty[0],mode:ty[1],d0:R.getElementById("ntD").value,n:k,start:R.getElementById("ntS").value||"09:30",nav:"both",base:dom&&k===1&&home?home:{label:k===1&&dom?"집":"숙소",name:"",ll:null}};
   put("nx|trip|"+tr.id,tr,true);closeSheet();tid=tr.id;view="trip";tab="plan";seg="list";di=0;mapSig="";render();toast("여행 생성 · 일정 추가로 시작");}
 };
-app.addEventListener("change",e=>{const t=e.target;if(t&&t.type==="file")setTimeout(()=>{try{t.value="";}catch(q){}if(t.blur)t.blur();},0);});
+let picking=0;const pickEnd=()=>{if(!picking)return;picking=0;if(needR&&!dragging){needR=false;render();}};
+app.addEventListener("click",e=>{const t=e.target,l=t&&t.closest&&t.closest("label");if((t&&t.type==="file")||(l&&l.querySelector&&l.querySelector("input[type=file]")))picking=Date.now();},true);
+app.addEventListener("change",e=>{const t=e.target;if(t&&t.type==="file")setTimeout(()=>{if(t.blur)t.blur();pickEnd();},0);});
+window.addEventListener("focus",()=>setTimeout(pickEnd,2500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(pickEnd,2500);});
 app.addEventListener("toggle",e=>{const k=e.target&&e.target.dataset&&e.target.dataset.fo;if(k)FO[k]=e.target.open;},true);
 app.addEventListener("click",e=>{if(Date.now()<noClick){e.preventDefault();e.stopPropagation();return;}const t=e.target.closest("[data-a]");if(!t||!app.contains(t))return;const f=ACT[t.dataset.a];if(f){if(t.tagName!=="A")e.preventDefault();f(t,e);}});
 app.addEventListener("click",e=>{
