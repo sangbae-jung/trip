@@ -37,11 +37,13 @@ html='''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="v
 %s
 </body></html>'''%(lc,lj,shim,open('/home/claude/app/nx_seed2.json',encoding='utf-8').read().replace('<','\\u003c')+';window.__NX_ART='+(open('/home/claude/app/nx_art.json',encoding='utf-8').read().replace('/','\\/') if os.path.exists('/home/claude/app/nx_art.json') else '{}'),nx)
 open(OUT+'index.html','w',encoding='utf-8').write(html)
-json.dump({"name":"우리 여행","short_name":"우리 여행","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#f4f2ec","theme_color":"#c2410c","lang":"ko","icons":[{"src":"icon-192.png?v=4","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png?v=4","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-512.png?v=4","sizes":"512x512","type":"image/png","purpose":"maskable"}]},open(OUT+'manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False)
-open(OUT+'sw.js','w').write('''const C="trip-v4";
+json.dump({"name":"우리 여행","short_name":"우리 여행","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#f4f2ec","theme_color":"#c2410c","lang":"ko","share_target":{"action":"share","method":"POST","enctype":"multipart/form-data","params":{"files":[{"name":"img","accept":["image/*","image/jpeg","image/png","image/webp","image/heic",".jpg",".jpeg",".png",".webp",".heic"]}]}},"icons":[{"src":"icon-192.png?v=4","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png?v=4","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-512.png?v=4","sizes":"512x512","type":"image/png","purpose":"maskable"}]},open(OUT+'manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False)
+open(OUT+'sw.js','w').write('''const C="trip-v5",SHC="trip-share";
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(["./","manifest.webmanifest","icon-192.png"])).catch(()=>{}));});
-self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
-self.addEventListener("fetch",e=>{const u=new URL(e.request.url);if(e.request.method!=="GET"||u.origin!==location.origin)return;
+self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==SHC).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
+self.addEventListener("fetch",e=>{const u=new URL(e.request.url);
+ if(e.request.method==="POST"&&u.origin===location.origin&&u.pathname.endsWith("/share")){e.respondWith((async()=>{try{const fd=await e.request.formData(),f=fd.get("img");if(f&&f.size){const c=await caches.open(SHC);await c.put("img",new Response(f,{headers:{"Content-Type":f.type||"image/jpeg"}}));}}catch(x){}return Response.redirect("./?shared=1",303);})());return;}
+ if(e.request.method!=="GET"||u.origin!==location.origin)return;
  e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r;}).catch(()=>caches.match(e.request).then(r=>r||caches.match("./"))));});
 ''')
 def icon(sz,pad):
