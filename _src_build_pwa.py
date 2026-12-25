@@ -11,7 +11,9 @@ lj=re.sub(r'\n//# sourceMappingURL=.*','',lj)
 shim='''(function(){
  var EXEC="%s",TK="nx-token",authed=false,waitQ=[],cbs=[],sig="",busy=false,timer=null;
  function tk(){try{return localStorage.getItem(TK)||"";}catch(e){return "";}}
- function raw(fn,a){return fetch(EXEC,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:a})}).then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.error||"ERR");return j.v;});}
+ var LIM={uploadPhoto:120000,getPhoto:60000,staticMap:60000};
+ function raw(fn,a){var c=window.AbortController?new AbortController():null,tm=c&&setTimeout(function(){c.abort();},LIM[fn]||30000),end=function(){clearTimeout(tm);};var q=raw0(fn,a,c);q.then(end,end);return q;}
+ function raw0(fn,a,c){return fetch(EXEC,{method:"POST",signal:c?c.signal:undefined,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:fn,args:a})}).then(function(r){return r.json();}).then(function(j){if(!j.ok)throw new Error(j.error||"ERR");return j.v;});}
  function run(fn){var a=[tk()].concat([].slice.call(arguments,1));return raw(fn,a).catch(function(e){if(/AUTH/.test(String(e&&e.message))){try{localStorage.removeItem(TK);}catch(x){}authed=false;showPin("다시 로그인 필요(PIN 변경 또는 30일 경과)");}throw e;});}
  function ready(){return authed?Promise.resolve():new Promise(function(r){waitQ.push(r);});}
  function setAuthed(){authed=true;document.getElementById("pin").style.display="none";var q=waitQ;waitQ=[];q.forEach(function(r){r();});poll();}
@@ -25,7 +27,10 @@ shim='''(function(){
  document.addEventListener("DOMContentLoaded",function(){document.getElementById("pinB").onclick=doLogin;document.getElementById("pinI").addEventListener("keydown",function(e){if(e.key==="Enter")doLogin();});
   if(tk()){authed=true;run("getState").then(function(){},function(){});setAuthed();}
   else raw("hello",[]).then(function(r){if(r.needPin)showPin("가족 PIN 미지정 · 구글 시트 설정 탭 pin_new 칸에 숫자 6자리 입력 필요",true);else if(r.locked)showPin("PIN 연속 불일치로 잠금 · 약 "+Math.ceil(r.locked/60000)+"분 후 다시",true);else showPin();}).catch(function(){showPin("연결 실패 · 인터넷 확인 후 새로고침",true);});
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});});
+  if("serviceWorker" in navigator){var sw=navigator.serviceWorker,ask=function(){if(sw.controller)sw.controller.postMessage("ver");},told=false,chk=0;
+   sw.addEventListener("message",function(e){if(e.data&&e.data.ver&&e.data.ver!=="@@BUILD@@"&&!told){told=true;window.dispatchEvent(new Event("nxnew"));}});
+   sw.addEventListener("controllerchange",ask);
+   sw.register("sw.js",{updateViaCache:"none"}).then(function(g){chk=Date.now();document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-chk>600000){chk=Date.now();g.update().catch(function(){});}});}).catch(function(){});}});
 })();'''%EXEC
 html='''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>우리 여행</title>
 <meta name="theme-color" content="#f3f1ec"><meta name="robots" content="noindex,nofollow"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png?v=4"><link rel="apple-touch-icon" href="icon-192.png?v=4">
@@ -36,16 +41,23 @@ html='''<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="v
 <div id="pin"><div class="pb"><div class="pt">우리 여행</div><div class="pm" id="pinM">가족 PIN 숫자 6자리 입력</div><input id="pinI" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="가족 PIN"><button type="button" id="pinB">들어가기</button><div id="pinE"></div></div></div>
 %s
 </body></html>'''%(lc,lj,shim,open('/home/claude/app/nx_seed2.json',encoding='utf-8').read().replace('<','\\u003c')+';window.__NX_ART='+(open('/home/claude/app/nx_art.json',encoding='utf-8').read().replace('/','\\/') if os.path.exists('/home/claude/app/nx_art.json') else '{}'),nx)
+import hashlib
+BUILD=hashlib.sha256(html.encode()).hexdigest()[:10]
+html=html.replace('@@BUILD@@',BUILD)
 open(OUT+'index.html','w',encoding='utf-8').write(html)
 json.dump({"name":"우리 여행","short_name":"우리 여행","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f2ec","theme_color":"#c2410c","lang":"ko","icons":[{"src":"icon-192.png?v=4","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icon-512.png?v=4","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icon-512.png?v=4","sizes":"512x512","type":"image/png","purpose":"maskable"}]},open(OUT+'manifest.webmanifest','w',encoding='utf-8'),ensure_ascii=False)
-open(OUT+'sw.js','w').write('''const C="trip-v7",A="trip-art1";
-self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(["./","manifest.webmanifest","icon-192.png"])).catch(()=>{}));});
+open(OUT+'sw.js','w').write('''/* 저장된 앱을 먼저 열고, 새 판은 뒤에서 모두 받은 뒤에만 바꿈 */
+const V="@@BUILD@@",C="trip-"+V,A="trip-art1",F=["./","manifest.webmanifest","icon-192.png","icon-512.png"];
+self.addEventListener("install",e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(f=>fetch(new Request(f+"?b="+V,{cache:"no-store"})).then(r=>{if(!r.ok)throw new Error(f);if(f!=="./")return c.put(f,r);return r.clone().text().then(t=>{if(t.indexOf(V)<0)throw new Error("old");return c.put(f,r);});})))).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==A).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
+self.addEventListener("message",e=>{if(e.data==="ver"&&e.source)e.source.postMessage({ver:V});});
 self.addEventListener("fetch",e=>{const u=new URL(e.request.url);
  if(e.request.method!=="GET"||u.origin!==location.origin)return;
  if(u.pathname.indexOf("/art1/")>=0){e.respondWith(caches.open(A).then(c=>c.match(u.pathname).then(m=>m||fetch(e.request).then(r=>{if(r.ok)c.put(u.pathname,r.clone());return r;}))));return;}
- e.respondWith(fetch(e.request).then(r=>{const cp=r.clone();caches.open(C).then(c=>c.put(e.request,cp));return r;}).catch(()=>caches.match(e.request).then(r=>r||caches.match("./"))));});
-''')
+ const nav=e.request.mode==="navigate",home=new URL("./",location).pathname;
+ if(nav&&u.pathname!==home&&u.pathname!==home+"index.html")return;
+ e.respondWith(caches.open(C).then(c=>c.match(nav?"./":e.request,{ignoreSearch:true})).then(m=>m||fetch(e.request)));});
+'''.replace('@@BUILD@@',BUILD))
 def icon(sz,pad):
     S=sz*4;im=Image.new('RGBA',(S,S),(0,0,0,0));d=ImageDraw.Draw(im)
     if pad:d.rectangle([0,0,S,S],fill='#1f6f5c')
