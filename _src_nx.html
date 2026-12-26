@@ -4,7 +4,7 @@
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 9판 · 2026-12-26";
+const VER="우리 여행 10판 · 2026-12-26";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#5f6b66;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#92400e;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -189,21 +189,46 @@ let net={ok:null,at:0,busy:false,first:false};
 const get=k=>{const p=PEND[k],s=DB[k];return p&&(!s||p.t>=s.t)?p:s;};
 const val=k=>{const e=get(k);return e?e.v:null;};
 const keys=pre=>{const o={};Object.keys(DB).forEach(k=>{if(k.indexOf(pre)===0)o[k]=1;});Object.keys(PEND).forEach(k=>{if(k.indexOf(pre)===0)o[k]=1;});return Object.keys(o);};
-function put(k,v,quiet){const c=get(k);PEND[k]={v:v,t:Math.max(Date.now(),c&&c.t?c.t+1:0)};savePend();if(!quiet)render();flushSoon();}
+/* 칸별 고친 시각(f)을 함께 저장 → 둘이 같은 항목의 다른 칸을 고쳐도 둘 다 남김. f 가 없으면 전체가 t 시각, f._ = 나머지 칸의 시각 */
+const SN={},J=x=>JSON.stringify(x),isPrep=k=>k.indexOf("nx|prep|")===0,isTxt=k=>/^nx\|(memo|diary|resv)\|/.test(k);
+const snap=(k,e)=>{if(!e)return null;const q=SN[k];if(!q||q.t!==e.t)SN[k]={t:e.t,j:J(e.v)};return JSON.parse(SN[k].j);};
+const snapAll=()=>{[DB,PEND].forEach(o=>Object.keys(o).forEach(k=>{const e=get(k);if(e&&(!SN[k]||SN[k].t!==e.t))SN[k]={t:e.t,j:J(e.v)};}));};snapAll();
+const flat=(k,v)=>{if(!v||typeof v!=="object"||Array.isArray(v))return null;if(isPrep(k)){const o={};(v.items||[]).forEach((x,i)=>{o["i:"+x.id]=Object.assign({},x,{o:x.o!=null?x.o:i});});return o;}return v;};
+const unflat=(k,o)=>isPrep(k)?{items:Object.keys(o).map(q=>o[q]).sort((a,b)=>a.o-b.o||(a.id<b.id?-1:1))}:o;
+const same=(a,b)=>{const c=x=>{if(x&&typeof x==="object"&&!Array.isArray(x)&&x.o!=null){x=Object.assign({},x);delete x.o;}return J(x);};return c(a)===c(b);};
+const TB={};
+const ftm=(e,q)=>e.f?(e.f[q]!=null?e.f[q]:e.f._||0):e.t;
+function put(k,v,quiet){const c=get(k),t=Math.max(Date.now(),c&&c.t?c.t+1:0),e={v:v,t:t};let old=snap(k,c),c0=c;
+ if(!c&&isPrep(k)){const tr=trip(k.split("|")[2]);if(tr){old=prepDef(tr);c0={t:1};}}
+ const a=flat(k,old),b=flat(k,v);if(a&&b){let ch=0;const f=c0.f?Object.assign({},c0.f):{_:c0.t};Object.keys(Object.assign({},a,b)).forEach(q=>{if(!same(a[q],b[q])){f[q]=t;ch=1;}});if(!ch&&c){if(!quiet)render();return;}e.f=f;}
+ if(isTxt(k)){e.p=TB[k]!=null&&c?Math.min(TB[k],c.t):c?c.t:0;const m=c&&e.p<c.t?mrg(k,e,Object.assign({},c,{v:snap(k,c)})):null;if(m&&m.e){e.v=v=m.e.v;e.t=m.e.t;e.p=m.e.p;delete e.f;}else TB[k]=e.t;}
+ PEND[k]=e;SN[k]={t:e.t,j:J(v)};savePend();if(!quiet)render();flushSoon();}
+/* 휴대폰 내용(L)과 서버 내용(N)을 칸별로 합침. push = 서버에 없는 내 칸이 있어 다시 보내야 함 */
+let mrgN=0;
+function mrg(k,L,N){if(L.t===N.t)return null;const lv=snap(k,L),a=flat(k,lv),b=flat(k,N.v);if(!a||!b)return L.t>N.t?{keep:1}:null;
+ if(isTxt(k)){if(J(a)===J(b))return null;const e=L.t>N.t?L:N,o=e===L?N:L,ev=e===L?a:b,ov=e===L?b:a;if(e.p==null||e.p>=o.t||!ov.text||!ev.text)return e===L?{keep:1}:null;const E=ev.text.split("\n"),add=ov.text.split("\n").filter(x=>x.trim()&&E.indexOf(x)<0&&ev.text.indexOf(x)<0);if(!add.length)return e===L?{keep:1}:null;mrgN++;
+  const t=Math.max(L.t,N.t)+1;return {e:{v:{text:ev.text+"\n"+add.join("\n")},t:t,p:t-1}};}
+ const o={},f={};let push=0,mn=Infinity;const Q=Object.keys(Object.assign({},a,b,L.f||{},N.f||{})).filter(q=>q!=="_");
+ Q.forEach(q=>{const ta=ftm(L,q),tb=ftm(N,q),w=ta>tb?a:b;f[q]=Math.max(ta,tb);if(ta>tb&&!same(a[q],b[q]))push=1;if(w[q]!==undefined)o[q]=w[q];});
+ if(!push)return null;Q.forEach(q=>{mn=Math.min(mn,f[q]);});Object.keys(f).forEach(q=>{if(f[q]===mn)delete f[q];});f._=mn;
+ return {e:{v:unflat(k,o),t:Math.max(L.t,N.t+1),f:f}};}
 function applyServer(plan){
  if(!plan||!plan.json)return;let chk;try{chk=JSON.parse(plan.json).chk||{};}catch(e){return;}
  const nd={};Object.keys(chk).forEach(k=>{if(k.indexOf("nx|")===0&&chk[k]&&chk[k].t)nd[k]=chk[k];});
- const lost0=net.lost|0,before=JSON.stringify(DB),ok=Object.keys(DB),gone=ok.filter(k=>!nd[k]);gone.forEach(k=>{nd[k]=DB[k];});net.lost=ok.length>=10&&gone.length>ok.length/2?gone.length:0;net.gone=net.lost?gone:[];DB=nd;LS.set("db",DB);
- let ch=false;Object.keys(PEND).forEach(k=>{if(DB[k]&&DB[k].t>=PEND[k].t){if(net.gone.indexOf(k)<0){delete PEND[k];ch=true;}}});if(ch)savePend();
+ const lost0=net.lost|0,before=J(DB)+J(PEND),ok=Object.keys(DB),gone=ok.filter(k=>!nd[k]);net.lost=ok.length>=10&&gone.length>ok.length/2?gone.length:0;net.gone=net.lost?gone:[];
+ let ch=false;mrgN=0;Object.keys(nd).forEach(k=>{const L=get(k),m=L?mrg(k,L,nd[k]):null;if(m&&m.e){PEND[k]=m.e;SN[k]={t:m.e.t,j:J(m.e.v)};ch=true;}else if(PEND[k]&&!(m&&m.keep)){delete PEND[k];ch=true;}});
+ gone.forEach(k=>{nd[k]=DB[k];});DB=nd;LS.set("db",DB);
+ if(ch)savePend();snapAll();
  net.ok=true;net.at=Date.now();
  if(!net.first){net.first=true;seed();}
- if(before!==JSON.stringify(DB)||lost0!==(net.lost|0))render();else syncUi();
+ if(before!==J(DB)+J(PEND)||lost0!==(net.lost|0))render();else syncUi();
+ if(mrgN&&!SH)toast("둘이 동시에 적은 메모를 합침");if(Object.keys(PEND).length)flushSoon();
 }
 let ft=null;function flushSoon(){clearTimeout(ft);ft=setTimeout(flush,350);syncUi();}
 function flush(){
  if(!G||net.busy)return;const ks=Object.keys(PEND);if(!ks.length){syncUi();return;}
  const patch={};ks.forEach(k=>patch[k]=PEND[k]);net.busy=true;syncUi();
- G.ready().then(()=>G.run("savePlan",JSON.stringify({json:JSON.stringify({chk:patch}),t:0}))).then(v=>{net.busy=false;applyServer(v);if(Object.keys(PEND).length)flushSoon();},()=>{net.busy=false;net.ok=false;syncUi();clearTimeout(ft);ft=setTimeout(flush,6000);});
+ G.ready().then(()=>G.run("savePlan",JSON.stringify({json:JSON.stringify({chk:patch}),t:0}))).then(v=>{net.busy=false;applyServer(v);},()=>{net.busy=false;net.ok=false;syncUi();clearTimeout(ft);ft=setTimeout(flush,6000);});
 }
 function pull(){if(!G)return;if(G.poll)G.poll();}
 function syncState(){const n=Object.keys(PEND).length;if(!G)return ["w","이 기기에만 저장"];if(net.busy)return ["w","저장 중…"];if(net.ok===false)return ["b","연결 끊김"+(n?" · 대기 "+n+"건":"")];if(net.lost)return ["b","서버 자료 확인 필요"];if(n)return ["w","저장 대기 "+n+"건"];if(net.ok===null)return ["w","확인 중…"];return ["","저장됨 "+hm(new Date(net.at).getHours()*60+new Date(net.at).getMinutes())];}
@@ -328,7 +353,7 @@ function homeV(){
  ${up.length?`<div class="lbl">다가오는 여행</div><div class="tg">${up.map(t=>card(t)).join("")}</div>`:`<div class="card">${emp("trip",net.first||!G?"다가오는 여행 없음 · 아래에서 새 여행 만들기":"여행 목록 불러오는 중…")}</div>`}
  <button class="btn p w" data-a="newTrip" style="margin:6px 0 4px">${ic("plus",18)}새 여행 만들기</button>
  ${past.length||leg0?`<div class="lbl">지난 여행</div><div class="tg">${past.map(t=>card(t,1)).join("")}</div>${leg0}${leg0&&G&&!ts.some(t=>/^tpe/.test(t.id))?`<button class="btn o w" data-a="importTpe" style="margin-bottom:10px">타이베이 기록을 새 앱으로 가져오기</button><div class="meta" style="margin:0 4px 10px">일정·장소·지출·사진 후기를 복사 · 기존 여행모드 화면과 원본 기록은 그대로 유지</div>`:""}`:""}
- <div class="g2" style="margin-top:8px"><button class="btn o" data-a="cfgM">설정</button><button class="btn o" data-a="artM">앱 그림 관리</button></div><div class="meta" style="text-align:center;margin-top:10px">${esc(VER)} · 두 휴대폰 공유 · 일정 하나 단위로 저장<br>그림: Gemini 생성</div>
+ <div class="g2" style="margin-top:8px"><button class="btn o" data-a="cfgM">설정</button><button class="btn o" data-a="artM">앱 그림 관리</button></div><div class="meta" style="text-align:center;margin-top:10px">${esc(VER)} · 두 휴대폰 공유<br>그림: Gemini 생성</div>
  </div></div></div>`;
 }
 
@@ -666,7 +691,8 @@ function openBook(){
 const PREP0={car:["지갑·카드·신분증","휴대폰 충전 · 차량용 충전선","주유량 확인","방한(장갑·목도리·핫팩)","물·간식","가족 방문 선물"],transit:["지갑·교통카드","휴대폰 충전 · 보조 배터리","방한·우산","물·간식"]};
 function prepCard(tr){const P=val("nx|prep|"+tr.id)||{items:(prep0(tr.mode==="transit"?"transit":"car")).map((t,i)=>({id:"d"+i,t:t,d:0}))},dn=P.items.filter(x=>x.d).length;
  return `<div class="card"><h2>준비물 <span class="meta">${dn}/${P.items.length}</span></h2>${P.items.map(x=>`<div class="ex"><button class="row grow" data-a="prep" data-id="${esc(x.id)}" style="text-align:left;min-height:44px"><span class="dot" style="background:${x.d?"#2b8a3e":"var(--line)"};flex:none">${x.d?ic("check",14):""}</span><span class="grow" style="${x.d?"opacity:.5;text-decoration:line-through":""}">${esc(x.t)}</span></button><button class="ib" data-a="prepDel" data-id="${esc(x.id)}" aria-label="준비물 삭제">${ic("x",16)}</button></div>`).join("")}<div class="row" style="margin-top:10px"><input id="prepN" class="inp grow" placeholder="준비물 추가" style="min-width:0"><button class="btn p" data-a="prepAdd">추가</button></div></div>`;}
-const prepGet=tr=>JSON.parse(JSON.stringify(val("nx|prep|"+tr.id)||{items:(prep0(tr.mode==="transit"?"transit":"car")).map((t,i)=>({id:"d"+i,t:t,d:0}))}));
+const prepDef=tr=>({items:(prep0(tr.mode==="transit"?"transit":"car")).map((t,i)=>({id:"d"+i,t:t,d:0}))});
+const prepGet=tr=>JSON.parse(JSON.stringify(val("nx|prep|"+tr.id)||prepDef(tr)));
 const dSel=(tr,id,v)=>`<label class="f"><span>날짜</span><select id="${id}">${Array.from({length:Math.max(tr.n||1,(v|0)+1)},(q,i)=>`<option value="${i}"${i===(v|0)?" selected":""}>${(tr.n>1||i)?(i+1)+"일차 ":""}${dLab(dAdd(tr.d0,i))}${i>=(tr.n||1)?" · 기간 밖":""}</option>`).join("")}</select></label>`;
 const RSK={항공:"이동",숙소:"휴식",식당:"식사",기타:"기타"};
 const rsv=t=>keys("nx|rs|"+t+"|").map(val).filter(v=>v&&!v.del).sort((a,b)=>(a.di-b.di)||String(a.time||"99").localeCompare(String(b.time||"99")));
@@ -692,7 +718,7 @@ function setV(tr){
  <div class="g2"><label class="f"><span>이동 수단</span><select data-set="mode"><option value="car"${tr.mode!=="transit"?" selected":""}>자차</option><option value="transit"${tr.mode==="transit"?" selected":""}>대중교통·도보</option></select></label><label class="f"><span>길찾기 앱</span><select data-set="nav"><option value="both"${(tr.nav||"both")==="both"?" selected":""}>티맵 + 네이버 지도</option><option value="tmap"${tr.nav==="tmap"?" selected":""}>티맵만</option><option value="naver"${tr.nav==="naver"?" selected":""}>네이버 지도만</option></select></label></div></div>
  ${tr.kind==="abr"?`<div class="card"><h2>해외 설정</h2><div class="g2"><label class="f"><span>현지 통화(예: TWD, JPY, USD)</span><input data-set="cur" value="${esc(tr.cur||"")}" placeholder="TWD"></label><label class="f"><span>환율(1단위 = 몇 원)</span><input data-set="fx" type="number" inputmode="decimal" value="${tr.fx||""}" placeholder="45"></label></div><label class="f"><span>현지어(소리로 듣기용)</span><select data-set="lang">${[["zh-TW","중국어(대만)"],["zh-CN","중국어(중국)"],["ja-JP","일본어"],["en-US","영어"],["th-TH","태국어"],["vi-VN","베트남어"],["fr-FR","프랑스어"],["es-ES","스페인어"],["it-IT","이탈리아어"],["de-DE","독일어"]].map(o=>`<option value="${o[0]}"${(tr.lang||"zh-TW")===o[0]?" selected":""}>${o[1]}</option>`).join("")}</select></label><button class="btn o w" data-a="sayT">현지어 소리 시험</button><div class="meta" style="margin-top:6px">소리가 안 나면 휴대폰 설정의 「글자 읽어주기(TTS)」에 해당 언어 음성 추가 필요</div></div>`:""}<div class="card"><h2>출발·도착 장소</h2><div class="meta" style="margin-bottom:8px">하루의 시작과 끝 · 국내 당일 = 집, 숙박 여행 = 숙소</div><div class="g2"><label class="f"><span>부르는 이름</span><input data-base="label" value="${esc(b.label||"집")}"></label><label class="f"><span>장소 이름</span><input data-base="name" value="${esc(b.name||"")}"></label></div>
  <div class="row"><span class="grow meta">${b.ll?"위치 지정됨 · "+b.ll[0].toFixed(4)+", "+b.ll[1].toFixed(4):"위치 미지정"}</span><button class="btn s" data-a="baseLoc">위치 바꾸기</button></div></div>
- ${fin?A:""}<div class="card"><h2>저장·공유 상태</h2><div class="meta" id="syncD">${esc(syncDetail())}</div><div class="meta" style="margin:6px 0 10px">일정 하나 단위 저장 · 두 휴대폰이 서로 다른 일정을 고치면 둘 다 반영, 같은 일정을 고치면 나중 저장 우선 · 화면 복귀 시 즉시 확인 + 약 10초 간격 확인</div><button class="btn" data-a="sync">${ic("sync",18)}지금 동기화</button></div>
+ ${fin?A:""}<div class="card"><h2>저장·공유 상태</h2><div class="meta" id="syncD">${esc(syncDetail())}</div><div class="meta" style="margin:6px 0 10px">일정 하나 단위 저장 · 둘이 같은 일정·준비물을 함께 고쳐도 서로 다른 칸이면 둘 다 반영, 같은 칸은 나중 저장 우선 · 화면 복귀 시 즉시 확인 + 약 10초 간격 확인</div><button class="btn" data-a="sync">${ic("sync",18)}지금 동기화</button></div>
  <div class="card"><h2>표지·화풍 <span class="meta">${styN(tSty(tr))}${tr.sty?"":" · 추천"}</span></h2><div class="cvb" style="border-radius:14px;margin-bottom:10px">${own(tr)?pimg(tr.cover,"cvi",""):scImg(scTrip(tr))}<b class="tn">${esc(tr.name)}</b></div><div class="meta" style="margin-bottom:10px">${own(tr)?"올린 사진·그림을 표지로 사용 중 · 화풍을 고르면 여행 전체 그림이 바뀜":"여행지·날짜·시간에 맞춰 앱이 고른 그림 · 화면 색도 그림에 맞춰 바뀜"}</div><div class="row wr"><button class="btn s p" data-a="scTrip">화풍·그림 바꾸기</button>${own(tr)?`<button class="btn s" data-a="cvDel">사진 빼기</button>`:""}<label class="btn s o" style="cursor:pointer">내 사진 고르기<input id="cvF" type="file" accept="${imgA()}" style="display:none"></label></div></div>
  <div class="card"><h2>화면</h2><div class="row wr" style="margin-bottom:10px">${[["1","글자 보통"],["1.15","글자 크게"]].map(o=>`<button class="chip" data-a="fz" data-v="${o[0]}" aria-pressed="${LS.get("fz","1")===o[0]}">${o[1]}</button>`).join("")}</div><div class="row wr">${[["a","기기 설정 따름"],["0","밝게"],["1","어둡게"]].map(o=>`<button class="chip" data-a="dark" data-v="${o[0]}" aria-pressed="${LS.get("dark","a")===o[0]}">${o[1]}</button>`).join("")}</div></div>
  <div class="card"><h2>여행 삭제</h2><div class="meta" style="margin-bottom:10px">일정·장소·지출 모두 목록에서 사라짐 · 두 휴대폰 모두 적용</div><button class="btn d" data-a="delTrip">${ic("trash",18)}이 여행 삭제</button></div>
@@ -734,7 +760,7 @@ function render(){
  if(keep){needR=true;return;}
  shell.innerHTML=view==="trip"?tripV():homeV();
  const m2=shell.querySelector(".main"),key=view+"|"+tid+"|"+tab;if(m2){if(key!==lastKey){lastKey=key;m2.classList.add("tin");}else m2.scrollTop=y;}
- syncUi();mountMap();fillPhotos();fillSc();LS.set("view",view);LS.set("tid",tid);drFill();if(view==="trip"&&tab==="log")rvImgLoad();navSync();
+ syncUi();mountMap();fillPhotos();fillSc();LS.set("view",view);LS.set("tid",tid);drFill();if(view==="trip")Object.keys(TXK).forEach(i=>{if(R.getElementById(i)){const k=TXK[i](),e=get(k);TB[k]=e?e.t:0;}});if(view==="trip"&&tab==="log")rvImgLoad();navSync();
 }
 /* 휴대폰 「뒤로」 = 창 닫기 → 여행 목록 → 종료 */
 let nvT=0,nvGo=0;const NVON=window.top===window;
@@ -1086,8 +1112,8 @@ app.addEventListener("change",e=>{
  else if(t.id==="fixT"&&SH&&SH.t==="item"){const x=val("nx|it|"+tid+"|"+SH.id);if(x.fix){x.fix=t.value||x.fix;saveIt(x,true);syncRs(x);}}
  else if(t.id==="stT"){const tr=trip(tid),d=Object.assign({},dayOf(tr,di));d.start=t.value||"10:00";delete d.re;put("nx|day|"+tid+"|"+di,d,true);}
  else if(t.id==="refSel"){ref=t.value;needR=true;if(t.blur)t.blur();}
- else if(t.id==="resv"){put("nx|resv|"+tid,{text:t.value},true);}
- else if(t.id==="diary"){put("nx|diary|"+tid+"|"+di,{text:t.value},true);}
+ else if(t.id==="resv"){txP={k:TXK.resv(),v:t.value};txSave();}
+ else if(t.id==="diary"){txP={k:TXK.diary(),v:t.value};txSave();}
  else if(t.id==="cvF"){const f=t.files&&t.files[0];if(f)upArt(f,960,id=>{put("nx|trip|"+tid,Object.assign({},trip(tid),{cover:id,sc:{f:"own"}}),true);});}
  else if(t.matches("[data-art]")){const f=t.files&&t.files[0],k=t.dataset.art;if(f)upArt(f,560,id=>{const A=Object.assign({},arts());A[k]=id;put("nx|art",A,true);closeSheet();});}
  else if(t.matches("[data-art2]")){const f=t.files&&t.files[0],k=t.dataset.art2.split(":");if(f)upArt(f,360,id=>{cfgPut(c=>{c.art=c.art||{};c.art[k[0]]=c.art[k[0]]||{};c.art[k[0]][k[1]]=id;});closeSheet();});}
@@ -1098,7 +1124,7 @@ app.addEventListener("change",e=>{
  else if(t.id==="cfS"){cfgPut(c=>{c.start=t.value||"09:30";});}
  else if(t.id==="cfP1"||t.id==="cfP2"){const L=t.value.split("\n").map(x=>x.trim()).filter(Boolean).slice(0,30),k=t.id==="cfP1"?"car":"transit";cfgPut(c=>{c.prep=c.prep||{};c.prep[k]=L;});}
  else if(t.id==="rvF"){const f=t.files&&t.files[0],T=tid;if(f)pickPhoto(f).then(u=>{(RVD[T]||(RVD[T]={star:0})).img=u;const d=DRF[T]=DRF[T]||{};d.img=1;LS.set("draft",DRF);scPut("dr|"+T,u);if(R.activeElement&&R.activeElement.blur)R.activeElement.blur();pickEnd();render();toast("사진 선택됨 · 「후기 저장」을 눌러야 올라감");},()=>toast("사진을 읽지 못함"));}
- else if(t.id==="memo"){put("nx|memo|"+tid,{text:t.value},true);}
+ else if(t.id==="memo"){txP={k:TXK.memo(),v:t.value};txSave();}
  else if(t.matches("[data-set]")){const tr=Object.assign({},trip(tid)),k=t.dataset.set;tr[k]=k==="n"?+t.value:k==="fx"?(+t.value||0):k==="cur"?t.value.trim().toUpperCase():t.value;if(k==="d0"&&!t.value){t.value=trip(tid).d0;toast("시작일은 비울 수 없음");return;}if(k==="name"){tr.name=t.value.trim();if(!tr.name){t.value=trip(tid).name;toast("이름은 비울 수 없음 · 이전 이름 유지");return;}}
   if(k==="n"&&+t.value<(trip(tid).n||1)){const n=+t.value,c=outN(n);if(c.all){t.value=trip(tid).n||1;if(t.blur)t.blur();askN(n,c);return;}}put("nx|trip|"+tid,tr,true);needR=true;}
  else if(t.matches("[data-base]")){const tr=trip(tid),b=Object.assign({},tr.base);if(t.dataset.base==="label"&&!t.value.trim()){t.value=b.label||"집";toast("부르는 이름은 비울 수 없음");return;}b[t.dataset.base]=t.value;put("nx|trip|"+tid,Object.assign({},tr,{base:b}),true);needR=true;}
