@@ -4,7 +4,7 @@
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 15판 · 2026-12-26";
+const VER="우리 여행 16판 · 2026-12-27";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#525d58;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#92400e;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -204,7 +204,7 @@ const same=(a,b)=>{const c=x=>{if(x&&typeof x==="object"&&!Array.isArray(x)&&x.o
 const TB={};
 /* 이 휴대폰을 쓰는 사람(h 남편, w 아내). 저장할 때마다 새로 적음 */
 let who=LS.get("who","");const WN={h:"남편",w:"아내"},oth=()=>who==="h"?"w":"h";let NW=LS.get("nw",{});
-const NWK={trip:"여행",it:"일정",pl:"장소",ex:"지출",rev:"후기",rs:"예약",prep:"준비물",memo:"메모",diary:"하루 한 줄",wish:"가고 싶은 곳",day:"하루 설정"};
+const NWK={trip:"여행",it:"일정",pl:"장소",ex:"지출",rev:"후기",rs:"예약",prep:"준비물",memo:"메모",diary:"하루 한 줄",wish:"가고 싶은 곳",day:"하루 설정",lb:"새 그림"};
 const ftm=(e,q)=>e.f?(e.f[q]!=null?e.f[q]:e.f._||0):e.t;
 function put(k,v,quiet){const c=get(k),t=Math.max(Date.now(),c&&c.t?c.t+1:0),e={v:v,t:t};if(who)e.b=who;if(NW[k]){delete NW[k];LS.set("nw",NW);}let old=snap(k,c),c0=c;
  if(!c&&isPrep(k)){const tr=trip(k.split("|")[2]);if(tr){old=prepDef(tr);c0={t:1};}}
@@ -625,7 +625,9 @@ const styN=k=>(STY.find(x=>x[0]===k)||["","" ])[1];
 /* 기본 그림(풍경만). f 파일, y 화풍, k 풍경, t 시간대, s 계절, c 차, a 대표 색 2개 */
 const LIB0=[{f:"book_light_sunset",y:"book",k:"light",t:"sunset",s:"summer",c:1,a:["#c2410c","#1f6f5c"]},{f:"watercolor_lake_spring",y:"watercolor",k:"lake",t:"day",s:"spring",a:["#b03a68","#2f7d6b"]},{f:"watercolor_lake_summer",y:"watercolor",k:"lake",t:"day",s:"summer",a:["#2e7d32","#1d6f9c"]},{f:"watercolor_lake_fall",y:"watercolor",k:"lake",t:"day",s:"fall",a:["#c2410c","#1f6f7a"]},{f:"watercolor_lake_snow",y:"watercolor",k:"lake",t:"day",s:"winter",a:["#2f6f9c","#6b5b95"]},{f:"ink_hill_fall",y:"ink",k:"hill",t:"day",s:"fall",a:["#a63a2b","#44624e"]},{f:"pen_city_day",y:"pen",k:"city",t:"day",s:"",a:["#a3502a","#2d6a7a"]},{f:"poster_sea_day",y:"poster",k:"sea",t:"day",s:"dry",a:["#0f766e","#b45309"]},{f:"woodblock_alley_night",y:"woodblock",k:"alley",t:"night",s:"winter",a:["#a8322d","#3d4f7a"]}];
 const STA={anime:["#b83a2e","#2b5c9c"],pencil:["#2f7d32","#c2410c"]};
-const libAll=()=>LIB0.concat(((val("nx|lib")||{}).L||[]).filter(e=>e&&e.id&&e.y));
+/* 앱에서 새로 그린 그림 = nx|lb|번호. 올리기 전에는 이 휴대폰 안의 그림(l:번호)을 보여 줌 */
+const lbAll=()=>keys("nx|lb|").map(k=>{const v=val(k);if(!v||v.del||!v.y)return null;const id=k.split("|")[2];return v.img||PH["l:"+id]?Object.assign({},v,{id:v.img||"l:"+id,lb:id}):null;}).filter(Boolean);
+const libAll=()=>LIB0.concat(((val("nx|lib")||{}).L||[]).filter(e=>e&&e.id&&e.y)).concat(lbAll());
 const ekey=e=>e.id?"d:"+e.id:e.f;
 const scDb=()=>idb||(idb=new Promise((res,rej)=>{try{const q=indexedDB.open("trip-art",1);q.onupgradeneeded=()=>q.result.createObjectStore("sc");q.onsuccess=()=>res(q.result);q.onerror=()=>rej();}catch(e){rej(e);}}));
 const scGet=k=>scDb().then(d=>new Promise(r=>{const q=d.transaction("sc").objectStore("sc").get(k);q.onsuccess=()=>r(q.result||"");q.onerror=()=>r("");})).catch(()=>"");
@@ -634,7 +636,7 @@ const scDel=k=>scDb().then(d=>{d.transaction("sc","readwrite").objectStore("sc")
 /* 사진 대기: 글을 먼저 저장하고 사진은 연결되면 올려 붙임 */
 let UPI={},upBusy=0,upT=null;
 function upDrain(){if(upBusy||!G||!navigator.onLine)return;const L=LS.get("upq",[]);if(!L.length)return;const q=L[0];upBusy=1;const fin=()=>{LS.set("upq",LS.get("upq",[]).filter(z=>z.id!==q.id));scDel("q|"+q.id);};
- Promise.resolve(UPI[q.id]||scGet("q|"+q.id)).then(u=>{const c=val(q.k);if(!u||!c||c.del){fin();if(c&&!c.del&&c.pw)patch(q.k,{pw:undefined});return;}UPI[q.id]=u;return G.ready().then(()=>G.run("uploadPhoto",u.split(",")[1],"image/jpeg","trip_"+Date.now()+".jpg")).then(id=>{if(!id)throw 0;phKeep(id,u);fin();patch(q.k,{img:id,pw:undefined});delete UPI[q.id];});}).then(()=>{upBusy=0;if(LS.get("upq",[]).length)setTimeout(upDrain,800);},()=>{upBusy=0;clearTimeout(upT);upT=setTimeout(upDrain,60000);});}
+ Promise.resolve(UPI[q.id]||scGet("q|"+q.id)).then(u=>{const c=val(q.k);if(!u||!c||c.del){fin();if(c&&!c.del&&c.pw)patch(q.k,{pw:undefined});return;}UPI[q.id]=u;return G.ready().then(()=>G.run("uploadPhoto",u.split(",")[1],"image/jpeg",q.nm||"trip_"+Date.now()+".jpg",q.nm?"art":"")).then(id=>{if(!id)throw 0;phKeep(id,u);fin();patch(q.k,{img:id,pw:undefined});delete UPI[q.id];if(q.nm&&!SH)render();});}).then(()=>{upBusy=0;if(LS.get("upq",[]).length)setTimeout(upDrain,800);},()=>{upBusy=0;clearTimeout(upT);upT=setTimeout(upDrain,60000);});}
 const SCT=[["dawn","아침"],["day","낮"],["sunset","노을"],["night","밤"]],SCS=[["spring","봄"],["summer","여름"],["fall","가을"],["late","겨울"],["winter","눈"],["dry","건기"],["rain","우기"]];
 const scTxt=(tr,i)=>{const d=dayOf(tr,i);return d.title||items(tr.id,i).filter(x=>x.st!=="skip").map(x=>x.name).join(" ");};
 const allTxt=tr=>tr.name+" "+Array.from({length:tr.n||1},(q,i)=>scTxt(tr,i)).join(" ");
@@ -659,15 +661,16 @@ function season(T,ll,m){const sn=/눈꽃|눈축제|눈 ?축제|눈길|스키|설
 const nowT=()=>{const h=new Date().getHours();return h>=5&&h<10?"dawn":h>=10&&h<16?"day":h>=16&&h<19?"sunset":"night";};
 /* 여행 흐름: go 출발·도착, mid 여행 중, eve 마지막 밤, back 귀가 */
 const stage=(tr,i,t)=>{const n=tr.n||1;return n<2?(t==="dawn"?"go":t==="night"?"back":"mid"):i===0?"go":i===n-1?"back":n>2&&i===n-2?"eve":"mid";};
+const scK=T=>/홍등|지우펀|야시장|시장|골목/.test(T)?"alley":/등대|오이도/.test(T)?"light":/바다|해변|해수욕|항구|포구|섬|낙조|해안|방파제|안목|강릉/.test(T)?"sea":/호수|저수지|강변|호반/.test(T)?"lake":/궁(?!금)|한옥|사찰|서원|기념당|박물원|사당|향교/.test(T)?"hanok":/산(?!책)|숲|수목원|휴양림|폭포|온천|계곡|공원|목장|농장/.test(T)?"hill":"city";
 function scPick(tr,i){
  const trip1=i==null,T=trip1?allTxt(tr):scTxt(tr,i),ov=(trip1?tr.sc:dayOf(tr,i).sc)||{},L=libAll(),y=tSty(tr);
  if(ov.f&&ov.f!=="own"){const e=L.find(x=>ekey(x)===ov.f);if(e)return e;}
  const live=!trip1&&todayDi(tr)===i&&!ov.t;
- const k=/홍등|지우펀|야시장|시장|골목/.test(T)?"alley":/등대|오이도/.test(T)?"light":/바다|해변|해수욕|항구|포구|섬|낙조|해안|방파제|안목|강릉/.test(T)?"sea":/호수|저수지|강변|호반/.test(T)?"lake":/궁(?!금)|한옥|사찰|서원|기념당|박물원|사당|향교/.test(T)?"hanok":/산(?!책)|숲|수목원|휴양림|폭포|온천|계곡|공원|목장|농장/.test(T)?"hill":"city";
+ const k=scK(T);
  const t=ov.t||(live?nowT():/야시장|야경|홍등|밤|심야/.test(T)?"night":/낙조|노을|일몰|저녁/.test(T)?"sunset":/일출|새벽|해돋이/.test(T)?"dawn":"day"),s=ov.s||season(T+" "+tr.name,scLL(tr,i||0),scMon(tr,i||0)),g=stage(tr,i||0,t);
  let best=null,bs=-1e9;
  L.forEach(e=>{if(e.tid&&e.tid!==tr.id)return;
-  let z=e.y===y?60:0;if(e.tid)z+=18;
+  let z=e.y===y?60:0;if(e.tid)z+=18;if(e.lb){if(e.y!==y||!(trip1?e.cv:e.di===i||((tr.n||1)<2&&e.cv)))return;z+=200+(e.at||0)/1e12;}
   if(e.di!=null)z+=trip1?0:e.di===i?14:-6;if(trip1&&e.cv)z+=30;
   if(e.g&&!trip1)z+=e.g===g?6:0;if(e.k===k)z+=8;
   z+=e.t===t?(live||ov.t?12:5):(t==="dawn"&&e.t==="day")||(t==="sunset"&&e.t==="night")||(t==="night"&&e.t==="sunset")?2:0;
@@ -696,7 +699,7 @@ function scM(w){const tr=trip(tid);if(!tr)return;const day=w==="day",c=(day?dayO
  openSheet(`<div class="hero cv" style="height:155px">${!day&&own(tr)?pimg(tr.cover,"cvi","",tr.cy):scImg(e)}<div class="d">${day?(tr.n>1?(di+1)+"일차 · ":"")+dLab(dAdd(tr.d0,di)):"여행 목록 카드"}</div><div class="t">${esc(day?dayTitle(tr,sched(tr,di)):tr.name)}</div></div>
  ${day?`<label class="f"><span>이 날 제목 · 비우면 일정 이름으로 자동</span><input id="dyT" value="${esc(dayOf(tr,di).title||"")}" placeholder="${esc(dayTitle(Object.assign({},tr),Object.assign({},sched(tr,di),{day:{}})))}"></label>`:""}<div class="sec">화풍 <span class="meta">이 여행 전체에 적용</span></div>${styG(y,rec,"scSty")}
  ${ch(S,"s")}${ch(T,"t")}<div class="sec">그림 <span class="meta">${styN(y)} ${P.length}장</span></div>${P.length?`<div class="styg">${P.map(x=>`<button data-a="scSet" data-f="f" data-v="${esc(ekey(x))}" aria-pressed="${ekey(x)===ekey(e)}">${scImg(x,"")}<span>${[(SCS.find(q=>q[0]===x.s)||[])[1],(SCT.find(q=>q[0]===x.t)||[])[1]].filter(Boolean).join(" · ")}</span></button>`).join("")}</div>`:`<div class="meta" style="margin-bottom:12px">이 화풍의 그림 준비 중 · 다른 화풍 그림을 임시로 표시</div>`}
- ${!day&&tr.cover&&!own(tr)?`<button class="btn o w" data-a="scSet" data-f="f" data-v="own" style="margin-bottom:8px">올려 둔 표지 사진 쓰기</button>`:""}${Object.keys(c).length||(!day&&tr.sty)?`<button class="btn o w" data-a="scAuto" style="margin-bottom:12px">자동으로 되돌리기</button>`:""}<div class="meta">자동 = 여행지와 날짜에 맞춰 앱이 고름 · 그림: Gemini 생성</div>`,day?"이 날 제목·그림":"여행 그림 바꾸기");const sb=sheet.querySelector(".sb");if(sb)sb.scrollTop=old;fillSc();}
+ ${!day&&tr.cover&&!own(tr)?`<button class="btn o w" data-a="scSet" data-f="f" data-v="own" style="margin-bottom:8px">올려 둔 표지 사진 쓰기</button>`:""}<button class="btn p w" data-a="anNew" style="margin-bottom:8px">새 그림 만들기</button>${e.lb&&e.tid===tid?`<button class="btn o w" data-a="anRm" data-id="${e.lb}" style="margin-bottom:8px">새로 만든 이 그림 빼기</button>`:""}${Object.keys(c).length||(!day&&tr.sty)?`<button class="btn o w" data-a="scAuto" style="margin-bottom:12px">자동으로 되돌리기</button>`:""}<div class="meta">자동 = 여행지와 날짜에 맞춰 앱이 고름 · 그림: Gemini 생성</div>`,day?"이 날 제목·그림":"여행 그림 바꾸기");const sb=sheet.querySelector(".sb");if(sb)sb.scrollTop=old;fillSc();}
 function scSave(f){const tr=trip(tid),day=SH&&SH.w==="day",w=SH&&SH.w;if(!tr)return;const src=day?dayOf(tr,di):tr,c=Object.assign({},src.sc);f(c);Object.keys(c).forEach(k=>{if(!c[k])delete c[k];});const n=Object.assign({},src,{sc:c});if(!Object.keys(c).length)delete n.sc;if(!day&&(c.f?c.f!=="own":c.s||c.t)&&!n.sty)n.sty=tSty(tr);put(day?"nx|day|"+tid+"|"+di:"nx|trip|"+tid,n,true);render();scM(w);}
 
 const cimg=cat=>(a=>a&&a[cat])((cfg().art||{}).cat)?pimg(cfg().art.cat[cat],"cti",""):ART.cat[cbase(cat)]?`<img class="cti" src="${ART.cat[cbase(cat)]}" alt="">`:cdot(cat,false,true);
@@ -711,6 +714,37 @@ function applyCfg(){const c=cfg(),cs=c.cats||{};Object.keys(CATS).forEach(k=>{if
  let p=null;if(c.pal==null||c.pal==="a"){try{const q=view==="trip"&&trip(tid);if(q)p=thm(scCol(q));}catch(e){}}else p=PALS[+c.pal];const m=p&&(host.classList.contains("dark")?p.d:p.l);["ac","acs","ac2","ac2s"].forEach(k=>{if(m)host.style.setProperty("--"+k,m[k]);else host.style.removeProperty("--"+k);});}
 const cfgPut=f=>{const c=JSON.parse(JSON.stringify(cfg()));f(c);put("nx|cfg",c,true);applyCfg();};
 function setFz(){host.style.setProperty("--fz",LS.get("fz","1"));}
+/* ===== 새 그림 만들기: 요청문을 앱이 쓰고 → 공유로 Gemini에 보내고 → 공유로 받아 자동 저장 ===== */
+const ANY={book:"hand-painted gouache picture-book illustration, warm matte paint, visible brush texture",watercolor:"clear transparent watercolor painting, soft wet edges, white paper showing through",ink:"Korean ink-wash painting with light color, generous empty space, soft brush lines",pencil:"colored-pencil storybook drawing, soft visible pencil strokes, gentle colors",anime:"hand-painted animation film background art, detailed scenery, glowing light, clean shapes",woodblock:"traditional East Asian woodblock print, flat layered colors, fine carved outlines",poster:"mid-century retro travel poster, bold flat shapes, limited palette",pen:"loose ink pen sketch with light watercolor wash, lively lines"},
+ANK={alley:"a charming old market alley with lanterns and small shops",light:"a lighthouse on a breakwater by the sea",sea:"a wide sea view with beach and gentle waves",lake:"a calm lake with trees along the shore",hanok:"traditional East Asian tiled-roof buildings with a courtyard",hill:"rolling green hills and forest with a small path",city:"a friendly city street view with trees and low buildings"},
+ANT={dawn:"early morning light",day:"bright daytime",sunset:"golden sunset light",night:"night with warm lights"},ANS={spring:"spring, fresh green and blossoms",summer:"summer, lush green",fall:"autumn, red and golden leaves",late:"winter without snow, bare trees, clear cold air",winter:"winter with snow",dry:"tropical dry season, clear blue sky",rain:"tropical rainy season, wet reflections, lush plants"};
+const ANP=[["sea","바다"],["light","등대"],["lake","호수"],["hill","산·숲"],["hanok","한옥·고궁"],["alley","골목·시장"],["city","도시"]];
+/* q = {tid,di(null 표지),y,k,t,s,c,m} */
+function anQ(tr,i){const T=i==null?allTxt(tr):scTxt(tr,i);return {tid:tr.id,di:i,y:tSty(tr),k:i==null&&scK(tr.name)!=="city"?scK(tr.name):scK(T),t:/야시장|야경|홍등|밤|심야/.test(T)&&i!=null?"night":/낙조|노을|일몰/.test(T)?"sunset":/일출|해돋이|새벽/.test(T)&&i!=null?"dawn":"day",s:season(T+" "+tr.name,scLL(tr,i||0),scMon(tr,i||0)),c:tr.mode==="transit"?0:1,m:""};}
+/* 요청문에는 여행 이름과 볼거리·카페 이름만 넣음(집·숙소·예약·메모 제외) */
+function anTxt(q){const tr=trip(q.tid)||{},P=[];for(let i=0;i<(tr.n||1);i++)if(q.di==null||q.di===i)items(q.tid,i).forEach(x=>{const b=cbase(x.cat);if((b==="볼거리"||b==="카페")&&x.st!=="skip"&&P.length<3&&!/집$|숙소/.test(x.name)){const n=x.name.replace(/\s*\(.*?\)/g,"").trim();if(n&&P.indexOf(n)<0)P.push(n);}});
+ return "Create an image: a wide landscape travel illustration, 16:9, for the trip \""+tr.name+"\". Scene: "+ANK[q.k]+(P.length?", inspired by the real scenery of "+P.join(", "):"")+". "+(q.m?"Also include: "+q.m+". ":"")+"Season: "+ANS[q.s]+". Time: "+ANT[q.t]+". "+(q.c?"A white Volkswagen Golf 8th generation hatchback seen from behind drives on a small road in the lower part, two exhaust pipes, no badge, blank license plate. ":"No cars. ")+"No people in the foreground. Style: "+ANY[q.y]+". Keep the lower left area calm and simple. Full-bleed picture, no border, no frame. No text, no letters, no labels, no logos, blank signs.";}
+const anD=(tr,i)=>i==null?"표지":(i+1)+"일차 · "+dLab(dAdd(tr.d0,i));
+function artN(i){const tr=trip(tid);if(!tr)return;if(!SH||SH.t!=="an")SH={t:"an",q:anQ(tr,i),w:i==null?"trip":"day"};const q=SH.q,sb0=sheet.querySelector(".sb"),old=sb0&&SH.on?sb0.scrollTop:0;SH.on=1;const ch=(L,f,h)=>`<div class="sec">${h}</div><div class="row wr" style="margin-bottom:12px">${L.map(x=>`<button class="chip" data-a="anSet" data-f="${f}" data-v="${x[0]}" aria-pressed="${String(q[f]==null?"":q[f])===String(x[0])}">${x[1]}</button>`).join("")}</div>`;
+ openSheet(`${(tr.n||1)>1?ch([["","표지"]].concat(Array.from({length:tr.n},(z,j)=>[j,(j+1)+"일차"])),"di","어디에 쓸 그림"):""}<div class="meta" style="margin-bottom:10px">그릴 내용 = ${[[ANP,"k"],[SCT,"t"],[SCS,"s"]].map(z=>(z[0].find(x=>x[0]===q[z[1]])||[])[1]).join(" · ")} · ${q.c?"흰 골프":"차 없이"} · ${styN(q.y)} <span>(일정과 날짜에 맞춘 자동 추천)</span></div>
+ <button class="btn p w" data-a="anGo" style="margin-bottom:8px">Gemini로 보내기</button><div class="g2" style="margin-bottom:12px"><button class="btn o" data-a="anCp">복사하고 Gemini 열기</button><label class="btn o" style="cursor:pointer">저장한 그림 고르기<input id="anF" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label></div>
+ <div class="nt"><b>순서</b><br>1. 「Gemini로 보내기」 → 목록에서 Gemini → 보내기<br>2. 그림이 나오면 그림의 「공유」 → 「우리 여행」<br>3. 앱이 열리며 자동 저장 · 두 휴대폰에 함께 표시</div>
+ <details class="fold" id="anO" style="margin-top:6px"${SH.o?" open":""}><summary>그릴 내용 바꾸기</summary>${ch(ANP,"k","풍경")}${ch(SCT,"t","시간대")}${ch(SCS.slice(0,la22(tr)?7:5).filter(x=>la22(tr)?x[0]==="dry"||x[0]==="rain":1),"s","계절")}${ch([[1,"흰 골프 넣기"],[0,"차 없이"]],"c","차")}
+ <label class="f"><span>꼭 넣고 싶은 것 · 비워도 됨</span><input id="anM" maxlength="80" value="${esc(q.m)}" placeholder="예: 갈매기, 빨간 등대"></label></details>
+ <details class="fold"><summary>보내는 글 보기</summary><div class="meta" id="anX" style="padding-bottom:12px;overflow-wrap:anywhere;user-select:text">${esc(anTxt(q))}</div></details>`,"새 그림 만들기");const sb=sheet.querySelector(".sb");if(sb)sb.scrollTop=old;}
+const la22=tr=>{const l=scLL(tr,0);return !!l&&Math.abs(l[0])<22;};
+const anKeep=()=>{const e=R.getElementById("anM"),q=SH.q;if(e)q.m=e.value.replace(/[\r\n"]+/g," ").trim().slice(0,80);LS.set("anq",Object.assign({},q,{at:Date.now()}));return anTxt(q);};
+/* 그림의 대표 색 2개: 화면 색을 맞추는 데 사용 */
+const anCol=u=>imLoad(u).then(im=>{const c=document.createElement("canvas");c.width=48;c.height=27;const g=c.getContext("2d");g.drawImage(im,0,0,48,27);const d=g.getImageData(0,0,48,27).data,B=Array.from({length:12},()=>[0,0,0,0]);for(let i=0;i<d.length;i+=4){const a=[d[i],d[i+1],d[i+2]],M=Math.max(...a),m=Math.min(...a),z=M-m;if(z<28||M<50)continue;const h=M===a[0]?((a[1]-a[2])/z+6)%6:M===a[1]?(a[2]-a[0])/z+2:(a[0]-a[1])/z+4,w=Math.pow(z/255,2.2),b=B[Math.floor(h*2)%12];b[0]+=a[0]*w;b[1]+=a[1]*w;b[2]+=a[2]*w;b[3]+=w;}
+ const O=B.map((b,i)=>[i,b]).filter(q=>q[1][3]>0).sort((a,b)=>b[1][3]-a[1][3]),hx=b=>{const c=[b[0]/b[3],b[1]/b[3],b[2]/b[3]],m=(c[0]+c[1]+c[2])/3;return r2h(c.map(v=>m+(v-m)*1.35));};if(!O.length)return null;const x=O[0],y=O.find(q=>{const n=Math.abs(q[0]-x[0]);return Math.min(n,12-n)>=2&&q[1][3]>x[1][3]*.06;});return [hx(x[1]),y?hx(y[1]):"#1f6f5c"];}).catch(()=>null);
+/* 받은 그림 저장: 글을 먼저 저장하고 그림은 연결되면 올라감 */
+function anSave(u,q){const tr=trip(q.tid);if(!tr)return Promise.resolve();return anCol(u).then(a=>{const id=uid(),k="nx|lb|"+id,at=Date.now(),v={y:q.y,k:q.k,t:q.t,s:q.s,tid:q.tid,di:q.di,at:at,pw:1};if(q.di==null)v.cv=1;if(q.c)v.c=1;if(a)v.a=a;PH["l:"+id]=u;UPI[id]=u;scPut("q|"+id,u);const nm=(tr.name+"_"+(q.di==null?"표지":(q.di+1)+"일차")+"_"+styN(q.y)+"_"+ymd(new Date())+"_"+id.slice(-4)).replace(/[^0-9A-Za-z가-힣_-]+/g,"")+".jpg",L=LS.get("upq",[]);L.push({k:k,id:id,nm:nm});LS.set("upq",L);put(k,v,true);anUse(id);LS.set("anq",null);upDrain();
+  tid=q.tid;if(view!=="trip"){view="trip";tab="plan";seg="list";mapSig="";}if(q.di!=null)di=q.di;render();anDone(id);});}
+/* 손으로 골라 둔 그림이 있으면 자동으로 되돌려 새 그림이 보이게 함 */
+function anUse(id){const v=val("nx|lb|"+id),tr=trip(v.tid),day=v.di!=null,o={sty:v.y};if(!tr)return;if(!day)o.sc=undefined;else if(own(tr))o.sc=Object.assign({},tr.sc,{f:"own"});if(day||(tr.n||1)<2){const dk="nx|day|"+v.tid+"|"+(v.di||0),d=val(dk);if(d&&d.sc)patch(dk,{sc:undefined},true);}patch("nx|trip|"+v.tid,o,true);}
+function anDone(id){const v=val("nx|lb|"+id),tr=v&&trip(v.tid);if(!tr)return;const u=PH[v.img]||PH["l:"+id];SH={t:"ad",id:id};openSheet(`<img src="${u||""}" alt="받은 그림" style="width:100%;border-radius:14px;display:block;margin-bottom:10px"><b>「${esc(tr.name)}」 ${v.di==null?"표지":(v.di+1)+"일차"} 그림으로 저장됨</b><div class="meta" style="margin:2px 0 12px">두 휴대폰에 함께 표시 · 인터넷이 없으면 연결된 뒤 자동으로 올라감</div>${(tr.n||1)>1?`<div class="sec">다른 곳에 쓰기</div><div class="row wr" style="margin-bottom:14px">${[["","표지"]].concat(Array.from({length:tr.n},(z,j)=>[j,(j+1)+"일차"])).map(x=>`<button class="chip" data-a="anMv" data-v="${x[0]}" aria-pressed="${String(v.di==null?"":v.di)===String(x[0])}">${x[1]}</button>`).join("")}</div>`:""}<button class="btn p w" data-a="close" style="margin-bottom:8px">확인</button><div class="g2"><button class="btn o" data-a="anRe">다시 그리기</button><button class="btn o" data-a="anRm" data-id="${id}">이 그림 빼기</button></div>`,"새 그림 받음");}
+/* 공유로 들어온 그림: 3시간 안에 보낸 요청이 있으면 바로 저장, 없으면 어느 여행인지 고르기 */
+function anTake(b){return pickPhoto(b,1280).then(u=>{const q=LS.get("anq",null);if(SH)closeSheet();if(q&&trip(q.tid)&&Date.now()-q.at<108e5)return anSave(u,q);const A=trips().slice().reverse().slice(0,8);SH={t:"ap",u:u};openSheet(`<img src="${u}" alt="받은 그림" style="width:100%;max-height:220px;object-fit:cover;border-radius:14px;display:block;margin-bottom:10px"><div class="meta" style="margin-bottom:8px">어느 여행의 표지로 쓸지 고르기 · 날짜별 그림은 저장 뒤에 바꿀 수 있음</div>${A.map(t=>`<button class="lk" data-a="anTo" data-id="${esc(t.id)}"><span class="grow" style="min-width:0"><b>${esc(t.name)}</b><div class="meta">${dLab(dAdd(t.d0,0))}</div></span><span class="meta">저장 ›</span></button>`).join("")||`<div class="meta">여행을 먼저 만들기</div>`}`,"공유받은 그림");},()=>toast("그림을 읽지 못함 · 앱의 「저장한 그림 고르기」로 다시"));}
 function upArt(file,max,done){if(!G){toast("미리보기 화면 · 그림 저장 불가");return;}toast("그림 올리는 중…");pickPhoto(file,max).then(u=>G.run("uploadPhoto",u.split(",")[1],"image/jpeg","art_"+Date.now()+".jpg").then(id=>{PH[id]=u;cvSave(id,u);done(id);toast("그림 저장됨 · 두 휴대폰 공유");if(R.activeElement&&R.activeElement.blur)R.activeElement.blur();needR=false;render();},e=>toast("그림 올리기 안 됨 · 연결 확인 뒤 다시 고르기")),()=>toast("그림을 읽지 못함 · 다른 그림으로 다시"));}
 function fillPhotos(){app.querySelectorAll("img[data-ph]").forEach(im=>{const id=im.getAttribute("data-ph");if(!PH[id]&&CV[id])PH[id]=CV[id];if(PH[id]){if(im.src!==PH[id])im.src=PH[id];return;}if(phq[id])return;phq[id]=1;scGet("p|"+id).then(c=>{if(c){PH[id]=c;PIX[id]=Date.now();return c;}if(!G)throw 0;return G.ready().then(()=>G.run("getPhoto",id)).then(u=>{if(!u)throw 0;phKeep(id,u);return u;});}).then(()=>{delete phq[id];fillPhotos();if(shell.querySelector("svg.rcp")&&!SH)render();},()=>{setTimeout(()=>{delete phq[id];},15000);});});}
 function pickPhoto(file,mx){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,(mx||1280)/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",0.82));};im.onerror=rej;im.src=u;});}
@@ -889,7 +923,7 @@ function ckOpen(i){const tr=trip(tid),L=items(tid,i).filter(x=>x.st!=="skip"&&!i
 function shParse(t){const L=String(t||"").split(/\n+/).map(q=>q.replace(/https?:\S+/g," ").replace(/\[[^\]]*\]/g," ").replace(/\s+/g," ").trim()).filter(Boolean),ll=llFromText(t),n=(L[0]||"").slice(0,40),T=L.join(" ");return {name:n,q:ll?String(t):L.slice(0,2).join(" "),cat:catFor(/카페|커피|베이커리|디저트|coffee|cafe/i.test(T)?"카페":/식당|맛집|국수|순두부|갈비|회|횟집|초밥|고기|치킨|피자|분식|restaurant/i.test(T)?"식사":/마트|시장|백화점|아울렛|몰|mall|market/i.test(T)?"쇼핑":"볼거리")};}
 function shOpen(raw){const L=trips().filter(t=>dday(t)[0]!=="완료"),P=trips().filter(t=>dday(t)[0]==="완료").reverse().slice(0,2),A=L.concat(P);SH={t:"sh",raw:raw};const g=shParse(raw);
  openSheet(`<b style="font-size:calc(17px*var(--fz,1))">${esc(g.name||"이름 없는 주소")}</b><div class="meta" style="margin:2px 0 12px">${g.name?"어디에 담을지 고르기":"지도 주소만 공유됨 · 여행을 고른 뒤 이름 쓰기"}</div><button class="lk" data-a="shW"><span class="grow"><b>♡ 가고 싶은 곳</b><div class="meta">아직 날짜를 정하지 않음</div></span><span class="meta">담기 ›</span></button>${A.length?A.map(t=>`<button class="lk" data-a="shT" data-id="${esc(t.id)}"><span class="grow" style="min-width:0"><b>${esc(t.name)}</b><div class="meta">${dLab(dAdd(t.d0,0))}</div></span><span class="meta">담기 ›</span></button>`).join(""):""}`,"공유받은 장소");}
-function shIn(){if(!window.caches)return;caches.open("inbox-trip").then(c=>c.match("in").then(m=>m&&m.json().then(j=>c.delete("in").then(()=>{const t=[j.title,j.text,j.url].filter(Boolean).filter((q,i,a)=>a.findIndex(z=>z.indexOf(q)>=0)===i).join("\n");if(t&&Date.now()-(j.at||0)<36e5)(function go(n){if(trips().length||net.first||n>12){if(SH)closeSheet();shOpen(t);}else setTimeout(()=>go(n+1),700);})(0);})))).catch(()=>{});}
+function shIn(){if(!window.caches)return;caches.open("inbox-trip").then(c=>c.match("img").then(m=>m?m.blob().then(b=>c.delete("img").then(()=>{(function go(n){if(trips().length&&(net.first||n>4)||n>12)anTake(b);else setTimeout(()=>go(n+1),700);})(0);})):0).then(()=>c)).then(c=>c.match("in").then(m=>m&&m.json().then(j=>c.delete("in").then(()=>{const t=[j.title,j.text,j.url].filter(Boolean).filter((q,i,a)=>a.findIndex(z=>z.indexOf(q)>=0)===i).join("\n");if(t&&Date.now()-(j.at||0)<36e5)(function go(n){if(trips().length||net.first||n>12){if(SH)closeSheet();shOpen(t);}else setTimeout(()=>go(n+1),700);})(0);})))).catch(()=>{});}
 /* 현지어를 보여 주는 동안 화면 켜 두기 */
 let wkL=null;function wkOn(){if(!navigator.wakeLock||wkL||document.hidden)return;navigator.wakeLock.request("screen").then(w=>{if(!big.classList.contains("on")){w.release();return;}wkL=w;w.addEventListener("release",()=>{if(wkL===w)wkL=null;});}).catch(()=>{});}
 function wkOff(){const w=wkL;wkL=null;if(w)w.release().catch(()=>{});}
@@ -1082,7 +1116,7 @@ function openNewTrip(){SH={t:"new"};const t=ymd(new Date());
  <div class="g2"><label class="f"><span>어디로 · 무엇으로</span><select id="ntT"><option value="dom-car">국내 · 자차</option><option value="dom-transit">국내 · 대중교통</option><option value="abr-transit">해외 · 대중교통</option><option value="abr-car">해외 · 렌터카</option></select></label><label class="f"><span>하루 출발 시각</span><input id="ntS" type="time" step="300" value="${esc(cfg().start||"09:30")}"></label></div>
  <label class="f" id="ntCW" style="display:none"><span>나라 · 현지 말과 돈 단위를 맞춤</span>${natSel(`id="ntC"`,"그 밖")}</label><div class="sec">화풍 <span class="meta">여행 이름을 쓰면 어울리는 화풍 추천</span></div><div id="ntY"></div>
  <div class="meta" style="margin-bottom:14px">출발·도착 장소(집·숙소) = 만든 뒤 정보 탭에서 지정 · 국내 당일은 집 위치 자동 적용</div>
- <button class="btn p w" data-a="ntSave">만들기</button>`,"새 여행");ntG();}
+ <button class="btn p w" data-a="ntSave" style="margin-bottom:8px">만들기</button><button class="btn o w" data-a="ntSave" data-an="1">만들고 표지 새로 그리기</button>`,"새 여행");ntG();}
 function ntG(){const e=R.getElementById("ntY");if(!e||!SH||SH.t!=="new")return;const ab=/^abr/.test(R.getElementById("ntT").value),nq=natOf(R.getElementById("ntN").value);R.getElementById("ntCW").style.display=ab?"":"none";if(nq&&!SH.nat)R.getElementById("ntC").value=nq[0];const ty=R.getElementById("ntT").value.split("-")[0],rec=recSty(ty,R.getElementById("ntN").value||"",null);e.innerHTML=styG(SH.sty||rec,rec,"ntSty");}
 sheet.addEventListener("input",e=>{if(e.target&&(e.target.id==="ntN"||e.target.id==="ntT")){clearTimeout(ntG.t);ntG.t=setTimeout(ntG,250);}});
 
@@ -1304,6 +1338,14 @@ const ACT={
  scDay(){scM("day");},
  scSet(t){const f=t.dataset.f,v=t.dataset.v;scSave(c=>{c[f]=v;if(f==="f"){delete c.t;delete c.s;}else if(c.f!=="own"||v)delete c.f;});},
  scSty(t){const v=t.dataset.v,T=tid,k="nx|trip|"+T,tr=trip(T),w=SH&&SH.w,o={sty:tr.sty,sc:tr.sc},O=[];if(tSty(tr)===v&&tr.sty)return;patch(k,{sty:v,sc:undefined},true);for(let i=0;i<(tr.n||1);i++){const dk="nx|day|"+T+"|"+i,d=val(dk);if(d&&d.sc){O.push([dk,d.sc]);patch(dk,{sc:undefined},true);}}render();scM(w);toast("화풍 「"+styN(v)+"」 적용"+(O.length?" · 날짜별로 고른 그림 "+O.length+"개는 자동으로":""),()=>{patch(k,o,true);O.forEach(q=>patch(q[0],{sc:q[1]},true));render();if(SH&&SH.t==="sc")scM(w);});},
+ anNew(){const w=SH&&SH.w;SH=null;artN(w==="day"?di:null);},
+ anSet(t){const f=t.dataset.f,v=t.dataset.v,e=R.getElementById("anM"),q=SH.q;if(e)q.m=e.value.trim();SH.o=(R.getElementById("anO")||{}).open;if(f==="di"){const m=q.m,c=q.c;SH.q=Object.assign(anQ(trip(tid),v===""?null:+v),{m:m,c:c});}else q[f]=f==="c"?+v:v;artN();},
+ anGo(){const x=anKeep();if(!navigator.share){ACT.anCp();return;}navigator.share({text:x}).then(()=>toast("그림이 나오면 그림의 「공유」 → 「우리 여행」",null,"",7000),e=>{if(!e||e.name!=="AbortError")toast("보내기를 열지 못함 · 「복사하고 Gemini 열기」 사용",null,"",6000);});},
+ anCp(){const x=anKeep(),no=()=>toast("복사하지 못함 · 「보내는 글 보기」에서 길게 눌러 복사",null,"",6000);try{navigator.clipboard.writeText(x).then(()=>toast("보내는 글 복사됨 · Gemini 입력 칸에 붙여넣기",null,"",6000),no);}catch(e){no();}window.open("https://gemini.google.com/app","_blank","noopener");},
+ anTo(t){const u=SH.u,tr=trip(t.dataset.id);if(!tr||!u)return;closeSheet();anSave(u,anQ(tr,null));},
+ anMv(t){const id=SH.id,k="nx|lb|"+id,d=t.dataset.v===""?null:+t.dataset.v;patch(k,{di:d,cv:d==null?1:undefined},true);anUse(id);if(d!=null)di=d;render();anDone(id);},
+ anRe(){const v=val("nx|lb|"+SH.id)||{};SH=null;artN(v.di==null?null:v.di);},
+ anRm(t){const k="nx|lb|"+t.dataset.id;closeSheet();patch(k,{del:1},true);render();toast("그림을 뺌 · 전에 보이던 그림으로",()=>{patch(k,{del:undefined},true);render();});},
  ntSty(t){SH.sty=SH.sty===t.dataset.v?"":t.dataset.v;ntG();},
  scAuto(){if(SH.w==="trip"&&trip(tid).sty){const tr=Object.assign({},trip(tid));delete tr.sty;put("nx|trip|"+tid,tr,true);}scSave(c=>{Object.keys(c).forEach(k=>delete c[k]);});},
  cvY(t){patch("nx|trip|"+tid,{cy:+t.dataset.v});render();ACT.setO({dataset:{k:"여행 그림"}});},
@@ -1352,10 +1394,10 @@ const ACT={
  setN(t){const n=SH.n,k="nx|trip|"+tid,on=trip(tid).n||1,c=outN(n),mv=t.dataset.v==="move",U=[];if(mv){let o=items(tid,n-1).reduce((m,x)=>Math.max(m,x.ord),0);c.it.sort((a,b)=>a.di-b.di||a.ord-b.ord).forEach(x=>{U.push([itKey(x),{di:x.di,ord:x.ord}]);patch(itKey(x),{di:n-1,ord:++o},true);});[["ex",c.ex],["rev",c.rev],["rs",c.rs]].forEach(g=>g[1].forEach(x=>{const q="nx|"+g[0]+"|"+tid+"|"+x.id;U.push([q,{di:x.di}]);patch(q,{di:n-1},true);}));}
   patch(k,{n:n},true);if(di>=n)di=0;closeSheet();toast(mv?c.all+"건을 "+n+"일차로 옮기고 줄임":"일수 변경 · "+c.all+"건 숨김",()=>{patch(k,{n:on},true);U.forEach(u=>patch(u[0],u[1],true));render();});},
  newTrip(){openNewTrip();},
- ntSave(){const n=(R.getElementById("ntN").value||"").trim();if(!n){toast("여행 이름 입력 필요");return;}if(!R.getElementById("ntD").value){toast("시작일 선택 필요");return;}const ty=R.getElementById("ntT").value.split("-"),k=+R.getElementById("ntK").value,dom=ty[0]==="dom";
+ ntSave(t0){const n=(R.getElementById("ntN").value||"").trim();if(!n){toast("여행 이름 입력 필요");return;}if(!R.getElementById("ntD").value){toast("시작일 선택 필요");return;}const ty=R.getElementById("ntT").value.split("-"),k=+R.getElementById("ntK").value,dom=ty[0]==="dom";
   const home=(trips().find(t=>t.base&&t.base.label==="집"&&t.base.ll)||{}).base;
   const tr={id:"t"+uid(),name:n,kind:ty[0],mode:ty[1],d0:R.getElementById("ntD").value,n:k,start:R.getElementById("ntS").value||"09:30",nav:"both",sty:SH.sty||recSty(ty[0],n,null),base:dom&&k===1&&home?home:{label:k===1&&dom?"집":"숙소",name:"",ll:null}};if(!dom){const q=NAT.find(z=>z[0]===R.getElementById("ntC").value)||NAT[NAT.length-1];tr.nat=q[0];tr.lang=q[1];if(q[2])tr.cur=q[2];}
-  put("nx|trip|"+tr.id,tr,true);put("nx|prep|"+tr.id,prepNew(tr),true);closeSheet();tid=tr.id;view="trip";tab="plan";seg="list";di=0;mapSig="";render();toast("새 여행 만듦 · 첫 일정 넣기");if(wishL().some(w=>!wishIn(w).T.length))setTimeout(()=>{if(!SH&&tid===tr.id)ACT.wishP();},500);}
+  put("nx|trip|"+tr.id,tr,true);put("nx|prep|"+tr.id,prepNew(tr),true);closeSheet();tid=tr.id;view="trip";tab="plan";seg="list";di=0;mapSig="";render();if(t0&&t0.dataset&&t0.dataset.an){artN(null);return;}toast("새 여행 만듦 · 첫 일정 넣기");if(wishL().some(w=>!wishIn(w).T.length))setTimeout(()=>{if(!SH&&tid===tr.id)ACT.wishP();},500);}
 };
 let playing=0,playKey="";let picking=0;const pickEnd=()=>{if(!picking)return;picking=0;if(needR&&!dragging){needR=false;render();}};
 app.addEventListener("click",e=>{const t=e.target,l=t&&t.closest&&t.closest("label");if((t&&t.type==="file")||(l&&l.querySelector&&l.querySelector("input[type=file]")))picking=Date.now();},true);
@@ -1380,6 +1422,7 @@ app.addEventListener("change",e=>{
  else if(t.id==="resv"){txP={k:TXK.resv(),v:t.value};txSave();}
  else if(t.id==="diary"){txP={k:TXK.diary(),v:t.value};txSave();}
  else if(t.id==="cvF"){const f=t.files&&t.files[0];if(f)upArt(f,960,id=>{put("nx|trip|"+tid,Object.assign({},trip(tid),{cover:id,sc:{f:"own"}}),true);});}
+ else if(t.id==="anF"){const f=t.files&&t.files[0];if(f){anKeep();anTake(f);}}
  else if(t.matches("[data-art]")){const f=t.files&&t.files[0],k=t.dataset.art;if(f)upArt(f,560,id=>{const A=Object.assign({},arts());A[k]=id;put("nx|art",A,true);closeSheet();});}
  else if(t.matches("[data-art2]")){const f=t.files&&t.files[0],k=t.dataset.art2.split(":");if(f)upArt(f,360,id=>{cfgPut(c=>{c.art=c.art||{};c.art[k[0]]=c.art[k[0]]||{};c.art[k[0]][k[1]]=id;});closeSheet();});}
  else if(t.matches("[data-cfc]")){const k=t.dataset.cfc,v=t.value;cfgPut(c=>{c.cats=c.cats||{};c.cats[k]=Object.assign({},c.cats[k],{c:v});});needR=true;}
@@ -1460,7 +1503,7 @@ function boot(){
  if(window.matchMedia)try{matchMedia("(prefers-color-scheme:dark)").addEventListener("change",setDark);}catch(e){}
 }
 shIn();
-window.__nx={shIn:shIn,render:render,state:()=>({DB:DB,PEND:PEND,net:net,view:view,tid:tid}),sched:(t,d)=>sched(trip(t),d),root:R};
+window.__nx={shIn:shIn,pick:(t,d)=>scPick(trip(t),d),render:render,state:()=>({DB:DB,PEND:PEND,net:net,view:view,tid:tid}),sched:(t,d)=>sched(trip(t),d),root:R};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
 })();
 </script>
