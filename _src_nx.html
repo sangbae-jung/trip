@@ -4,7 +4,7 @@
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 21.1판 · 2026-12-27";
+const VER="우리 여행 21.2판 · 2026-12-27";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#525d58;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#92400e;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -674,10 +674,12 @@ function scPick(tr,i){
  const trip1=i==null,T=trip1?allTxt(tr):scTxt(tr,i),ov=(trip1?tr.sc:dayOf(tr,i).sc)||{},L=libAll();let y=tSty(tr);/* 국내인데 고른 화풍의 그림이 아직 없으면 그림책 붓 그림으로(외국 풍경이 뜨지 않게) */if(tr.kind!=="abr"&&!L.some(e=>e.y===y&&(!e.tid||e.tid===tr.id)))y="book";
  if(ov.f&&ov.f!=="own"){const e=L.find(x=>ekey(x)===ov.f);if(e)return e;}
  const live=!trip1&&todayDi(tr)===i&&!ov.t;
- const k=(z=>z==="city"&&isOut(tr)?"cafe":z)(trip1&&scK(tr.name)!=="city"?scK(tr.name):scK(T));
+ const ot=isOut(tr),k=(z=>z==="city"&&ot?"cafe":z)((trip1||ot)&&scK(tr.name)!=="city"?scK(tr.name):scK(T));
  const t=ov.t||(live?nowT():/야시장|야경|홍등|밤|심야/.test(T)?"night":/낙조|노을|일몰|저녁/.test(T)?"sunset":/일출|새벽|해돋이/.test(T)?"dawn":"day"),s=ov.s||season(T+" "+tr.name,scLL(tr,i||0),scMon(tr,i||0)),g=stage(tr,i||0,t);
+ /* 국내 일정에는 다른 화풍의 외국 풍경(대만 홍등 골목·일본 온천·유럽 골목·남국 바다)을 쓰지 않음. 당일 외출은 이름·일정에서 장소를 알 수 있고 맞는 그림이 있으면 그 안에서만 시간대·계절을 고름 */
+ const mine=e=>!!(e.tid||e.lb),fgn=e=>tr.kind!=="abr"&&!mine(e)&&/^(anime|woodblock|pen|poster)$/.test(e.y),only=ot&&(scK(tr.name)!=="city"||scK(T)!=="city")&&!L.some(e=>e.tid===tr.id&&!e.lb)&&L.some(e=>!mine(e)&&!fgn(e)&&e.k===k);
  let best=null,bs=-1e9;
- L.forEach(e=>{if(e.tid&&e.tid!==tr.id)return;
+ L.forEach(e=>{if(e.tid&&e.tid!==tr.id)return;if(fgn(e)&&e.y!==y)return;if(only&&!mine(e)&&(fgn(e)||e.k!==k))return;
   let z=e.y===y?60:0;if(e.tid)z+=18;if(e.lb){if(e.y!==y||!(trip1?e.cv:e.di===i||((tr.n||1)<2&&e.cv)))return;z+=200+(e.at||0)/1e12;}
   if(e.di!=null)z+=trip1?0:e.di===i?14:-6;if(trip1&&e.cv)z+=30;
   if(e.g&&!trip1)z+=e.g===g?6:0;if(e.k===k)z+=8;else if(/^(mall|cafe|park|water)$/.test(e.k))z-=80;
