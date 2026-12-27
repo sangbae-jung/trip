@@ -4,7 +4,7 @@
 "use strict";
 const host=document.getElementById("nxHost");if(!host||!host.attachShadow)return;
 const R=host.attachShadow({mode:"open"});
-const VER="우리 여행 21판 · 2026-12-27";
+const VER="우리 여행 21.1판 · 2026-12-27";
 const CSS=`
 :host{all:initial;font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,-apple-system,"Malgun Gothic",sans-serif;color:var(--ink);font-size:calc(15px*var(--fz,1));line-height:1.45;
 --bg:#f3f1ec;--card:#fff;--ink:#1d2421;--sub:#525d58;--line:#e4e1d8;--ac:#c2410c;--acs:#fdebe1;--ac2:#1f6f5c;--ac2s:#e3f1ec;--warn:#92400e;--warns:#fef0c7;--bad:#b42318;--bads:#fee4e2;--ok:#15803d;--seg:#e9e6dd;--sh:0 1px 6px rgba(40,30,10,.08);--sh2:0 8px 28px rgba(30,28,20,.18)}
@@ -985,7 +985,8 @@ function gmapDraw(slot,tr){
   const n=256*Math.pow(2,z),lat=+(Math.atan(Math.sinh(Math.PI*(1-2*cy/n)))*180/Math.PI).toFixed(5),lng=+(cx/n*360-180).toFixed(5);cx=mX(lng,z);cy=mY(lat,z);o={pts:[],w:w,h:h,zoom:z,center:[lat,lng]};k=JSON.stringify(o);im=gm.img[k];}
  const at=q=>[w/2+mX(q[1],z)-cx,h/2+mY(q[0],z)-cy],f1=v=>Math.round(v*10)/10;
  const ov=()=>{let a=hs,g="";const ln=(p,q,lg)=>{if(!p||!q)return;const L=(lg&&lg.g?[p].concat(lg.g,[q]):[p,q]).map(v=>at(v).map(f1).join(",")).join(" "),d=lg&&lg.g?"":' stroke-dasharray="7 6"';g+=`<polyline points="${L}" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/><polyline points="${L}" fill="none" stroke="#1f6f5c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"${d}/>`;};
-  RW.forEach(r=>{ln(a,r.x.ll,r.lg);a=r.x.ll;});if(P.length)ln(a,he,S.back);
+  /* 집까지의 경로선은 성긴 좌표라 크게 확대하면 꺾여 보임 → 집이 함께 보이는 크기에서만 그림 */
+  const hl=!pl&&z<=gm.fit+1;RW.forEach((r,i)=>{if(i||hl)ln(a,r.x.ll,r.lg);a=r.x.ll;});if(P.length&&hl)ln(a,he,S.back);
   const C=[];RW.forEach((r,i)=>{const q=at(r.x.ll),c=C.find(c=>Math.hypot(c.p[0]-q[0],c.p[1]-q[1])<30);if(c)c.n.push(i);else C.push({p:q,n:[i]});});
   const tag=(p,t)=>{const W=[...t].reduce((n,c)=>n+(/[가-힣]/.test(c)?13:c===" "?4:7.6),16),x=Math.max(4,Math.min(w-W-4,p[0]-W/2)),dn=p[1]+30<h-24;return `<g transform="translate(${f1(x)},${f1(dn?p[1]+5:p[1]-62)})"><rect width="${f1(W)}" height="24" rx="12" fill="#fff" stroke="#1f2421" stroke-opacity=".25"/><text x="${f1(W/2)}" y="16.5" text-anchor="middle" font-size="13" font-weight="800" fill="#1f2421">${esc(t)}</text></g>`;};
   const home=(q,t)=>{const p=at(q);if(p[0]<0||p[1]<0||p[0]>w||p[1]>h+20)return "";return `<g data-home="1"><path d="M${f1(p[0])} ${f1(p[1])}l-8 -9h-3a5 5 0 0 1 -5 -5v-16a5 5 0 0 1 5 -5h22a5 5 0 0 1 5 5v16a5 5 0 0 1 -5 5h-3z" fill="#1f2421" stroke="#fff" stroke-width="2"/><path d="M${f1(p[0]-9)} ${f1(p[1]-22)}l9 -8 9 8M${f1(p[0]-6)} ${f1(p[1]-24)}v10h12v-10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>${tag(p,t)}</g>`;};
@@ -994,7 +995,7 @@ function gmapDraw(slot,tr){
   return g+hh+pins;};
  if(mapEl.parentNode===slot)slot.removeChild(mapEl);
  const no=!S.bs.ll&&!S.be.ll?`<button class="btn s gmn" data-a="baseLoc">${esc(S.bs.label||"집")} 위치 없음 · 지정하기</button>`:"";
- slot.innerHTML=`<div class="gm"><div class="gmi">${!F.length?'<div class="empty">위치가 지정된 일정 없음</div>':im?`<svg class="gmv" viewBox="0 0 ${w} ${h}" role="group" aria-label="집과 일정 장소, 이동 경로 지도"><image href="${im}" width="${w}" height="${h}"/>${ov()}</svg>`:'<div class="empty">구글 지도 그림 불러오는 중…</div>'}${no}</div><div class="gmb"><button class="btn s" data-a="gz" data-v="-1" aria-label="축소">－</button><button class="btn s" data-a="gz" data-v="1" aria-label="확대">＋</button>${H.length&&P.length?`<button class="btn s${pl?"":" on"}" data-a="gz" data-v="0" aria-pressed="${!pl}">${esc(S.bs.label||"집")} 포함</button><button class="btn s${pl?" on":""}" data-a="gzP" aria-pressed="${!!pl}">장소만</button>`:`<button class="btn s" data-a="gz" data-v="0">전체</button>`}<button class="btn s o grow" data-a="mapMode" data-v="l">움직이는 지도</button></div></div>`;
+ slot.innerHTML=`<div class="gm"><div class="gmi">${!F.length?'<div class="empty">위치가 지정된 일정 없음</div>':im?`<svg class="gmv" viewBox="0 0 ${w} ${h}" role="group" aria-label="집과 일정 장소, 이동 경로 지도"><image href="${im}" width="${w}" height="${h}"/><clipPath id="gmc"><rect width="${w}" height="${h}"/></clipPath><g clip-path="url(#gmc)">${ov()}</g></svg>`:'<div class="empty">구글 지도 그림 불러오는 중…</div>'}${no}</div><div class="gmb"><button class="btn s" data-a="gz" data-v="-1" aria-label="축소">－</button><button class="btn s" data-a="gz" data-v="1" aria-label="확대">＋</button>${H.length&&P.length?`<button class="btn s${pl?"":" on"}" data-a="gz" data-v="0" aria-pressed="${!pl}">${esc(S.bs.label||"집")} 포함</button><button class="btn s${pl?" on":""}" data-a="gzP" aria-pressed="${!!pl}">장소만</button>`:`<button class="btn s" data-a="gz" data-v="0">전체</button>`}<button class="btn s o grow" data-a="mapMode" data-v="l">움직이는 지도</button></div></div>`;
  if(F.length&&!im&&!gm.busy[k]&&G){gm.busy[k]=1;G.ready().then(()=>G.run("staticMap",k)).then(u=>{delete gm.busy[k];if(typeof u==="string"&&u.indexOf("data:image")===0){gm.img[k]=u;mountMap();}else throw 0;}).catch(()=>{delete gm.busy[k];const e=slot.querySelector(".gmi");if(e)e.innerHTML='<div class="empty">구글 지도 그림을 불러오지 못함 · 「움직이는 지도」 사용</div>';});}
 }
 function lfReady(){if(window.L&&L.map)return true;try{if(window.__LFB64){(0,eval)(decodeURIComponent(escape(atob(window.__LFB64))));}}catch(e){}return !!(window.L&&L.map);}
